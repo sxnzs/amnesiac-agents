@@ -1,0 +1,52 @@
+# Agent Kit
+
+One setup for Claude Code, Codex, OpenCode and Pi, built on the single loop pattern:
+one model, one context, skills and tools that load on demand, hard limits in the harness, and a subagent only when it earns its place.
+
+You edit one place (this folder). Every host reads it through links.
+
+## Install
+
+```bash
+git clone <your repo> ~/agent-kit   # or unzip it there
+cd ~/agent-kit
+./install.sh --dry-run              # preview
+./install.sh                        # hosts found on this machine
+./install.sh --all                  # all four, even if not installed yet
+./install.sh --uninstall            # remove everything it added
+```
+
+Existing files are moved to `*.bak.<timestamp>`. JSON configs are merged and your values win. Codex `config.toml` is created only if missing.
+
+After install: open Codex once and approve the hook in `/hooks`. Restart any running agent.
+
+## What goes where
+
+| Primitive | Source in kit | Claude Code | Codex | OpenCode | Pi |
+|---|---|---|---|---|---|
+| Global instructions | `AGENTS.md` | `~/.claude/CLAUDE.md` imports `@~/.agents/AGENTS.md` | `~/.codex/AGENTS.md` | `~/.config/opencode/AGENTS.md` | `~/.pi/agent/AGENTS.md` |
+| Skills | `skills/*` | `~/.claude/skills/*` | `~/.agents/skills/*` | `~/.agents/skills/*` | `~/.agents/skills/*` |
+| Deny gate | `guard/policy.json` | hook runs `guard.py` | hook runs `guard.py` | plugin uses `core.mjs` | extension uses `core.mjs` |
+| Ask gate | `guard/policy.json` | same hook (`ask`) | `~/.codex/rules/agent-kit.rules` | plugin permission hook (`ask`), plus `permission` in `opencode.json` | extension confirm dialog |
+| Verifier subagent | `adapters/*` | `~/.claude/agents/verifier.md` | `~/.codex/agents/verifier.toml` | `~/.config/opencode/agents/verifier.md` | `/verify` runs a fresh `pi -p` |
+
+## Skills included
+
+* `agent-architecture`: design or review any agent. Primitives, when a subagent is justified, placement rules, smells, per host file map.
+* `fold-subagent`: migrate a multi agent system to one loop, one subagent at a time, judged by an eval. Includes an eval template.
+* `skill-hygiene`: write, audit, dedupe and prune skills, tool descriptions and prompts.
+
+## Daily rules
+
+1. New procedure? Add a skill folder under `skills/`. Only `name` and `description` in frontmatter so all four hosts accept it. Then run `./install.sh` to link it.
+2. New hard rule? Add a regex to `guard/policy.json`. For an ask rule, mirror it in `adapters/codex/rules/agent-kit.rules` (the OpenCode plugin and the Claude hook read the policy directly).
+3. New global instruction? Only if it is true for every task. Otherwise it is a skill.
+4. Test the guard: `python3 guard/guard.py --test`, then `node guard/parity.mjs` to confirm `core.mjs` agrees on every case. Test Codex rules: `codex execpolicy check --pretty --rules adapters/codex/rules/agent-kit.rules -- git push`.
+
+## Notes
+
+* OpenCode reads both `~/.claude/skills` and `~/.agents/skills`, and both point at the same folders. If it warns about duplicate skill names, set `OPENCODE_DISABLE_CLAUDE_CODE_SKILLS=1`.
+* Pi (1.4+) has built in MCP (`pi mcp add`, `~/.pi/agent/mcp.json`) and no subagents in core (an extension such as `pi-subagent` adds them). `/verify` gives a fresh context check either way.
+* Tools stay per host on purpose (MCP config formats differ). Add servers grouped by user intent, and keep each host under about 30 tool definitions loaded at once.
+* Project level: copy `AGENTS.md` into a repo root, and put repo skills in `.agents/skills/` (Codex, OpenCode, Pi) plus `.claude/skills/` (Claude Code). A symlink from one to the other works.
+* Host file paths were checked in October 2026. See `skills/agent-architecture/references/hosts.md`.

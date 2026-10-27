@@ -1,0 +1,144 @@
+#!/usr/bin/env bash
+# Agent Kit installer. One source of truth, linked into Claude Code, Codex, OpenCode and Pi.
+#
+#   ./install.sh                 install for every host found on this machine
+#   ./install.sh --all           install for all four hosts even if not found
+#   ./install.sh --only claude,pi
+#   ./install.sh --dry-run       show what would change
+#   ./install.sh --uninstall     remove links and merged config entries
+#
+# Safe by design: idempotent, existing files are moved to *.bak.<timestamp>,
+# JSON configs are merged (your values win), Codex config.toml is never overwritten.
+set -euo pipefail
+
+KIT="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
+STAMP="$(date +%Y%m%d%H%M%S)"
+DRY=0; UNINSTALL=0; FORCE_ALL=0; ONLY=""
+
+for arg in "$@"; do
+  case "$arg" in
+    --dry-run) DRY=1 ;;
+    --uninstall) UNINSTALL=1 ;;
+    --all) FORCE_ALL=1 ;;
+    --only=*) ONLY="${arg#--only=}" ;;
+    --only) echo "use --only=claude,codex,opencode,pi"; exit 2 ;;
+    -h|--help) sed -n '2,13p' "$0"; exit 0 ;;
+    *) echo "unknown option: $arg"; exit 2 ;;
+  esac
+done
+
+say()  { printf '%s\n' "$*"; }
+run()  { if [ "$DRY" = 1 ]; then say "  would: $*"; else "$@"; fi; }
+DRYFLAG=""; [ "$DRY" = 1 ] && DRYFLAG="--dry-run"
+
+want() {  # want <host> <binary> <config dir>
+  local host="$1" bin="$2" dir="$3"
+  if [ -n "$ONLY" ]; then [[ ",$ONLY," == *",$host,"* ]]; return; fi
+  [ "$FORCE_ALL" = 1 ] || command -v "$bin" >/dev/null 2>&1 || [ -d "$dir" ]
+}
+
+link() {  # link <source in kit> <destination>
+  local src="$1" dst="$2"
+  if [ -L "$dst" ] && [ "$(readlink "$dst")" = "$src" ]; then say "  ok        $dst"; return; fi
+  local backup=""
+  { [ -e "$dst" ] || [ -L "$dst" ]; } && backup="$dst.bak.$STAMP"
+  if [ "$DRY" = 1 ]; then say "  would link $dst${backup:+ (backup existing)}"; return; fi
+  mkdir -p "$(dirname "$dst")"
+  if [ -n "$backup" ]; then mv "$dst" "$backup"; say "  backup    $dst -> $backup"; fi
+  ln -s "$src" "$dst"; say "  linked    $dst"
+}
+
+unlink_kit() {  # remove dst only if it is a symlink into the kit, restore newest backup
+  local dst="$1" bak
+  if [ -L "$dst" ] && [[ "$(readlink "$dst")" == "$KIT"* ]]; then
+    run rm "$dst"; say "  removed   $dst"
+    bak="$(ls -1d "$dst".bak.[0-9]* 2>/dev/null | sort | tail -n 1 || true)"
+    if [ -n "$bak" ]; then run mv "$bak" "$dst"; say "  restored  $dst"; fi
+  fi
+}
+
+place() { if [ "$UNINSTALL" = 1 ]; then unlink_kit "$2"; else link "$1" "$2"; fi; }
+jmerge() { python3 "$KIT/scripts/jsonmerge.py" "$([ "$UNINSTALL" = 1 ] && echo unmerge || echo merge)" "$1" "$2" $DRYFLAG; }
+
+link_skills() {  # link_skills <skills dir>
+  for s in "$KIT"/skills/*/; do s="${s%/}"; place "$s" "$1/$(basename "$s")"; done
+}
+
+# ---------------------------------------------------------------- shared
+say "Shared (~/.agents)"
+place "$KIT"           "$HOME/.agents/agent-kit"
+place "$KIT/AGENTS.md" "$HOME/.agents/AGENTS.md"
+link_skills "$HOME/.agents/skills"          # read by Codex, OpenCode and Pi
+[ "$UNINSTALL" = 1 ] || run chmod +x "$KIT/guard/guard.py" "$KIT/scripts/jsonmerge.py"
+
+# ---------------------------------------------------------------- Claude Code
+if want claude claude "$HOME/.claude"; then
+  say "Claude Code"
+  C="$HOME/.claude"
+  link_skills "$C/skills"
+  place "$KIT/adapters/claude/agents/verifier.md" "$C/agents/verifier.md"
+  jmerge "$C/settings.json" "$KIT/adapters/claude/settings.fragment.json"
+  IMPORT='@~/.agents/AGENTS.md'
+  if [ "$UNINSTALL" = 1 ]; then
+    if [ -f "$C/CLAUDE.md" ] && grep -qxF "$IMPORT" "$C/CLAUDE.md"; then
+      # Drop the import and the blank line install added after it.
+      run sed -i.bak.agent-kit -e '1{\#^@~/.agents/AGENTS.md$#{N;s#^[^\n]*\n##;/^$/d}}' \
+        -e '\#^@~/.agents/AGENTS.md$#d' "$C/CLAUDE.md"; say "  unimport  $C/CLAUDE.md"
+    fi
+  elif [ -f "$C/CLAUDE.md" ] && grep -qxF "$IMPORT" "$C/CLAUDE.md"; then
+    say "  ok        $C/CLAUDE.md imports AGENTS.md"
+  else
+    run mkdir -p "$C"
+    if [ "$DRY" = 1 ]; then say "  would: add $IMPORT to $C/CLAUDE.md"
+    else printf '%s\n\n%s\n' "$IMPORT" "$( [ -f "$C/CLAUDE.md" ] && cat "$C/CLAUDE.md" )" > "$C/CLAUDE.md.tmp" && mv "$C/CLAUDE.md.tmp" "$C/CLAUDE.md"
+         say "  import    $C/CLAUDE.md"; fi
+  fi
+fi
+
+# ---------------------------------------------------------------- Codex
+if want codex codex "$HOME/.codex"; then
+  say "Codex"
+  X="$HOME/.codex"
+  place "$KIT/AGENTS.md"                         "$X/AGENTS.md"
+  place "$KIT/adapters/codex/rules/agent-kit.rules" "$X/rules/agent-kit.rules"
+  place "$KIT/adapters/codex/agents/verifier.toml"  "$X/agents/verifier.toml"
+  jmerge "$X/hooks.json" "$KIT/adapters/codex/hooks.json"
+  if [ "$UNINSTALL" = 0 ]; then
+    if [ -f "$X/config.toml" ]; then
+      say "  kept      $X/config.toml (merge keys from adapters/codex/config.toml by hand if wanted)"
+    else
+      run mkdir -p "$X"; run cp "$KIT/adapters/codex/config.toml" "$X/config.toml"; say "  created   $X/config.toml"
+    fi
+    say "  note      open Codex and approve the hook once in /hooks"
+  fi
+fi
+
+# ---------------------------------------------------------------- OpenCode
+if want opencode opencode "$HOME/.config/opencode"; then
+  say "OpenCode"
+  O="$HOME/.config/opencode"
+  place "$KIT/AGENTS.md"                                  "$O/AGENTS.md"
+  place "$KIT/adapters/opencode/agents/verifier.md"       "$O/agents/verifier.md"
+  place "$KIT/adapters/opencode/plugins/agent-kit-guard.ts" "$O/plugins/agent-kit-guard.ts"
+  if [ -f "$O/opencode.jsonc" ] && [ ! -f "$O/opencode.json" ]; then
+    say "  skipped   $O/opencode.jsonc (JSONC). Merge adapters/opencode/opencode.fragment.json by hand"
+  else
+    jmerge "$O/opencode.json" "$KIT/adapters/opencode/opencode.fragment.json"
+  fi
+fi
+
+# ---------------------------------------------------------------- Pi
+if want pi pi "$HOME/.pi"; then
+  say "Pi"
+  P="$HOME/.pi/agent"
+  place "$KIT/AGENTS.md"                                "$P/AGENTS.md"
+  place "$KIT/adapters/pi/extensions/agent-kit-guard.ts" "$P/extensions/agent-kit-guard.ts"
+  place "$KIT/adapters/pi/prompts/verify.md"            "$P/prompts/verify.md"
+fi
+
+# ---------------------------------------------------------------- check
+if [ "$UNINSTALL" = 0 ] && [ "$DRY" = 0 ]; then
+  say "Guard self test"
+  python3 "$KIT/guard/guard.py" --test | tail -n 1
+fi
+say "Done."

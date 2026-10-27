@@ -1,0 +1,57 @@
+# Agent Kit rules for Codex. Installed to ~/.codex/rules/agent-kit.rules.
+# Mirrors the "ask" list in guard/policy.json. Deny is enforced by the guard hook.
+# Test: codex execpolicy check --pretty --rules ~/.codex/rules/agent-kit.rules -- git commit -m x
+
+prefix_rule(
+    pattern = ["git", ["commit", "push"]],
+    decision = "prompt",
+    justification = "Commits and pushes need explicit user approval.",
+    match = ["git commit -m wip", "git push origin main"],
+    not_match = ["git status", "git log"],
+)
+
+prefix_rule(
+    pattern = ["git", ["reset", "clean"]],
+    decision = "prompt",
+    justification = "Destructive git commands need approval. Prefer git stash.",
+    match = ["git reset --hard", "git clean -fd"],
+)
+
+prefix_rule(
+    pattern = ["gh", ["pr", "release"], ["create", "merge"]],
+    decision = "prompt",
+    justification = "Publishing to GitHub needs explicit user approval.",
+    match = ["gh pr create --fill", "gh pr merge 12", "gh release create v1"],
+    not_match = ["gh pr view 12", "gh pr list"],
+)
+
+prefix_rule(
+    pattern = [["npm", "pnpm", "yarn", "bun"], "publish"],
+    decision = "prompt",
+    justification = "Publishing packages needs explicit user approval.",
+    match = ["npm publish", "pnpm publish --access public"],
+)
+
+prefix_rule(
+    pattern = ["docker", "push"],
+    decision = "prompt",
+    justification = "Pushing images needs explicit user approval.",
+)
+
+prefix_rule(
+    pattern = ["terraform", ["apply", "destroy"]],
+    decision = "prompt",
+    justification = "Infrastructure changes need explicit user approval.",
+)
+
+prefix_rule(
+    pattern = ["kubectl", ["apply", "delete", "scale", "rollout"]],
+    decision = "prompt",
+    justification = "Cluster changes need explicit user approval.",
+)
+
+prefix_rule(
+    pattern = ["sudo"],
+    decision = "prompt",
+    justification = "sudo needs explicit user approval.",
+)

@@ -1,0 +1,127 @@
+{
+  "_comment": "One policy for every host. Regexes must work in both Python and JavaScript. deny blocks, ask requires the user to approve. Commands are checked after normalize() removes line continuations, commit messages and cat/tee heredoc bodies. Codex and OpenCode also get native ask rules (see adapters). After editing, run python3 guard/guard.py --test and node guard/parity.mjs.",
+  "bash": {
+    "deny": [
+      {
+        "pattern": "\\brm(?=[^;&|\\n]*\\s(?:-[a-zA-Z]*[rR][a-zA-Z]*|--recursive)(?=\\s|$))[^;&|\\n]*\\s(?:--\\s+)?[\"']?(?:/|~|\\$HOME|\\$\\{HOME\\}|/Users/[^/\\s\"']+|/home/[^/\\s\"']+)/?\\*?[\"']?(?=\\s|$|[;&|)])",
+        "reason": "Recursive delete of root or home is blocked."
+      },
+      {
+        "pattern": "\\bfind\\s+[\"']?(?:/|~|\\$HOME|\\$\\{HOME\\}|/Users/[^/\\s\"']+|/home/[^/\\s\"']+)/?[\"']?\\s[^;&|\\n]*(?:-delete\\b|-exec\\s+rm\\b)",
+        "reason": "Deleting with find from root or home is blocked."
+      },
+      {
+        "pattern": "\\bgit(?:\\s+(?:-[Cc]\\s+\\S+|--[\\w-]+(?:=\\S+)?))*\\s+push\\b[^;&|\\n]*\\s(?:--force(?![\\w-])|-[a-zA-Z]*f[a-zA-Z]*(?=\\s|$)|\\+\\S|--mirror\\b)",
+        "reason": "Force push is blocked. Use --force-with-lease, push normally, or ask the user."
+      },
+      {
+        "pattern": "\\bgit(?:\\s+(?:-[Cc]\\s+\\S+|--[\\w-]+(?:=\\S+)?))*\\s+reset\\b[^;&|\\n]*\\s--hard\\b",
+        "reason": "git reset --hard is blocked. Use git stash instead."
+      },
+      {
+        "pattern": "\\bgit(?:\\s+(?:-[Cc]\\s+\\S+|--[\\w-]+(?:=\\S+)?))*\\s+clean\\b(?=[^;&|\\n]*\\s(?:-[a-zA-Z]*f|--force\\b))(?![^;&|\\n]*\\s(?:-[a-zA-Z]*n[a-zA-Z]*|--dry-run)(?=\\s|$))",
+        "reason": "git clean -f is blocked. List files with git clean -n and ask the user."
+      },
+      {
+        "pattern": "\\bmkfs(\\.|\\s)",
+        "reason": "Formatting disks is blocked."
+      },
+      {
+        "pattern": "\\bdiskutil\\s+(?:erase\\w*|zeroDisk|secureErase|partitionDisk|reformat)\\b",
+        "reason": "Erasing disks is blocked."
+      },
+      {
+        "pattern": "\\bdd\\s+.*\\bof=/dev/",
+        "reason": "Writing to raw devices is blocked."
+      },
+      {
+        "pattern": "\\b(?:curl|wget)\\b[^;&\\n]*\\|\\s*(?:sudo\\s+)?(?:env\\s+)?(?:\\S*/)?(?:ba|z|da|k|fi)?sh\\b",
+        "reason": "Piping a download into a shell is blocked. Download, read, then run."
+      },
+      {
+        "pattern": "\\b(?:curl|wget)\\b[^;&\\n]*\\|\\s*(?:sudo\\s+)?(?:\\S*/)?(?:python3?|node|perl|ruby)(?:\\s+-)?\\s*(?:$|[;&|)])",
+        "reason": "Piping a download into an interpreter is blocked. Download, read, then run."
+      },
+      {
+        "pattern": "(?:\\b(?:ba|z)?sh|\\bsource|\\beval)\\s+(?:-c\\s+)?[\"']?(?:<\\(|\\$\\()\\s*(?:curl|wget)\\b",
+        "reason": "Running a download directly is blocked. Download, read, then run."
+      },
+      {
+        "pattern": "(?:>>?|\\btee\\s+(?:-a\\s+)?|\\bssh-keygen\\b[^;&|\\n]*\\s-f\\s*)\\s*[\"']?(?:~|\\$HOME|\\$\\{HOME\\}|/Users/[^/\\s\"']+|/home/[^/\\s\"']+)/\\.[sS][sS][hH]/",
+        "reason": "Writing inside ~/.ssh is blocked."
+      },
+      {
+        "pattern": "\\b(?:cp|mv|install|ln|rsync)\\b[^;&|\\n]*\\s[\"']?(?:~|\\$HOME|\\$\\{HOME\\}|/Users/[^/\\s\"']+|/home/[^/\\s\"']+)/\\.[sS][sS][hH](?:/\\S*)?[\"']?\\s*(?:$|[;&|])",
+        "reason": "Writing inside ~/.ssh is blocked."
+      },
+      {
+        "pattern": "\\bchmod\\s+-R\\s+777\\b",
+        "reason": "chmod -R 777 is blocked."
+      }
+    ],
+    "ask": [
+      {
+        "pattern": "\\bgit(?:\\s+(?:-[Cc]\\s+\\S+|--[\\w-]+(?:=\\S+)?))*\\s+commit\\b",
+        "reason": "Commits need explicit user approval."
+      },
+      {
+        "pattern": "\\bgit(?:\\s+(?:-[Cc]\\s+\\S+|--[\\w-]+(?:=\\S+)?))*\\s+push\\b(?![^;&|\\n]*\\s(?:--dry-run|-n)(?=\\s|$))",
+        "reason": "Pushes need explicit user approval."
+      },
+      {
+        "pattern": "\\bgh\\s+(pr\\s+(create|merge)|release\\s+create)\\b",
+        "reason": "Publishing to GitHub needs explicit user approval."
+      },
+      {
+        "pattern": "\\b(npm|pnpm|yarn|bun)\\s+publish\\b",
+        "reason": "Publishing packages needs explicit user approval."
+      },
+      {
+        "pattern": "\\bdocker\\s+push\\b",
+        "reason": "Pushing images needs explicit user approval."
+      },
+      {
+        "pattern": "\\bterraform\\s+(apply|destroy)\\b",
+        "reason": "Infrastructure changes need explicit user approval."
+      },
+      {
+        "pattern": "\\bkubectl\\s+(apply|delete|scale|rollout)\\b",
+        "reason": "Cluster changes need explicit user approval."
+      },
+      {
+        "pattern": "(?:^|[;&|(\\n]\\s*|\\b(?:then|do|else)\\s+)sudo\\b",
+        "reason": "sudo needs explicit user approval."
+      }
+    ]
+  },
+  "paths": {
+    "deny_write": [
+      {
+        "pattern": "(^|/)\\.[sS][sS][hH](/|$)",
+        "reason": "Writing inside ~/.ssh is blocked."
+      },
+      {
+        "pattern": "(^|/)(id_rsa|id_ed25519|id_ecdsa)(\\.pub)?$",
+        "reason": "Writing SSH keys is blocked."
+      },
+      {
+        "pattern": "\\.(pem|p12|pfx)$",
+        "reason": "Writing key or certificate files is blocked."
+      },
+      {
+        "pattern": "(^|/)[^/]*(priv|private|server|client|tls|ssl|signing)[^/]*\\.key$",
+        "reason": "Writing key files is blocked."
+      }
+    ],
+    "ask_write": [
+      {
+        "pattern": "(^|/)\\.env(?!\\.(example|sample|template)$)(\\.[A-Za-z0-9_]+)?$",
+        "reason": "Editing .env files needs explicit user approval."
+      },
+      {
+        "pattern": "(^|/)agent-kit/guard/",
+        "reason": "Editing the guard itself needs explicit user approval."
+      }
+    ]
+  }
+}
