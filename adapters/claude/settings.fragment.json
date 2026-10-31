@@ -11,6 +11,34 @@
           }
         ]
       }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$HOME/.agents/agent-kit/bin/ghostty-config-hook.sh\"",
+            "timeout": 15
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$HOME/.agents/agent-kit/bin/git-stop-warn.sh\"",
+            "timeout": 5
+          },
+          {
+            "type": "command",
+            "command": "\"$HOME/.agents/agent-kit/bin/ghostty-stop-gate.sh\"",
+            "timeout": 5
+          }
+        ]
+      }
     ]
   },
   "permissions": {

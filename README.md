@@ -24,7 +24,7 @@ After install: open Codex once and approve the hook in `/hooks`. Restart any run
 
 | Primitive | Source in kit | Claude Code | Codex | OpenCode | Pi |
 |---|---|---|---|---|---|
-| Global instructions | `AGENTS.md` | `~/.claude/CLAUDE.md` imports `@~/.agents/AGENTS.md` | `~/.codex/AGENTS.md` | `~/.config/opencode/AGENTS.md` | `~/.pi/agent/AGENTS.md` |
+| Global instructions | `AGENTS.md` | `~/AGENTS.md` by walk up from any cwd under `~` (install adds a `~/.claude/CLAUDE.md` import only when that link is absent) | `~/.codex/AGENTS.md` | `opencode.json` `instructions`, else `~/.config/opencode/AGENTS.md` | `~/.pi/agent/AGENTS.md` |
 | Skills | `skills/*` | `~/.claude/skills/*` | `~/.agents/skills/*` | `~/.agents/skills/*` | `~/.agents/skills/*` |
 | Deny gate | `guard/policy.json` | hook runs `guard.py` | hook runs `guard.py` | plugin uses `core.mjs` | extension uses `core.mjs` |
 | Ask gate | `guard/policy.json` | same hook (`ask`) | `~/.codex/rules/agent-kit.rules` | plugin permission hook (`ask`), plus `permission` in `opencode.json` | extension confirm dialog |
@@ -35,6 +35,17 @@ After install: open Codex once and approve the hook in `/hooks`. Restart any run
 * `agent-architecture`: design or review any agent. Primitives, when a subagent is justified, placement rules, smells, per host file map.
 * `fold-subagent`: migrate a multi agent system to one loop, one subagent at a time, judged by an eval. Includes an eval template.
 * `skill-hygiene`: write, audit, dedupe and prune skills, tool descriptions and prompts.
+* `ship`: commit and push finished work across every repo it touched.
+* `terminal-look`: change Ghostty's appearance and prove it on a live window.
+* `notion-workspace`: keep Notion organized by project.
+
+## Tools in `bin/`
+
+* `term-check.sh`: open a throwaway Ghostty on the live config, print a test card and save a screenshot.
+* `ghostty-config-hook.sh` (Claude PostToolUse): validate and reload after an edit under `~/.config/ghostty`, and mark the session.
+* `ghostty-stop-gate.sh` (Claude Stop): block one stop when that mark is newer than the last passing term-check.
+* `git-stop-warn.sh` (Claude Stop): one line when the repo is dirty or has unpushed commits. Never blocks.
+* `milestone-run.sh <plan-file> --check '<cmd>'`: one headless Claude stage. Claude stages the work, the script reruns the check and commits. Needs a clean tree. Exits 3 when nothing was staged and 4 when the check failed. Headless agents cannot commit, so a person starts this; the guard asks before an agent may.
 
 ## Daily rules
 

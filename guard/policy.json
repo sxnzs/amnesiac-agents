@@ -65,6 +65,10 @@
         "reason": "Commits need explicit user approval."
       },
       {
+        "pattern": "(?:^|[;&|(\\n]\\s*)(?:(?:ba|z)?sh\\s+)?(?:\\S*/)?milestone-run(?:\\.sh)?(?=\\s|$)",
+        "reason": "A milestone run commits, so it needs explicit user approval."
+      },
+      {
         "pattern": "\\bgit(?:\\s+(?:-[Cc]\\s+\\S+|--[\\w-]+(?:=\\S+)?))*\\s+push\\b(?![^;&|\\n]*\\s(?:--dry-run|-n)(?=\\s|$))",
         "reason": "Pushes need explicit user approval."
       },

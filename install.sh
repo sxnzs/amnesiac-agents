@@ -87,6 +87,9 @@ if want claude claude "$HOME/.claude"; then
     fi
   elif [ -f "$C/CLAUDE.md" ] && grep -qxF "$IMPORT" "$C/CLAUDE.md"; then
     say "  ok        $C/CLAUDE.md imports AGENTS.md"
+  elif [ "$(readlink -f "$HOME/AGENTS.md" 2>/dev/null)" = "$KIT/AGENTS.md" ]; then
+    # Claude Code walks up to ~/AGENTS.md from any cwd under ~; an import would load it twice.
+    say "  ok        ~/AGENTS.md loads by walk up, no import needed"
   else
     run mkdir -p "$C"
     if [ "$DRY" = 1 ]; then say "  would: add $IMPORT to $C/CLAUDE.md"
@@ -117,7 +120,11 @@ fi
 if want opencode opencode "$HOME/.config/opencode"; then
   say "OpenCode"
   O="$HOME/.config/opencode"
-  place "$KIT/AGENTS.md"                                  "$O/AGENTS.md"
+  if grep -q '\.agents/AGENTS\.md' "$O/opencode.json" 2>/dev/null; then
+    say "  kept      $O/AGENTS.md (opencode.json instructions loads the kit)"
+  else
+    place "$KIT/AGENTS.md"                                "$O/AGENTS.md"
+  fi
   place "$KIT/adapters/opencode/agents/verifier.md"       "$O/agents/verifier.md"
   place "$KIT/adapters/opencode/plugins/agent-kit-guard.ts" "$O/plugins/agent-kit-guard.ts"
   if [ -f "$O/opencode.jsonc" ] && [ ! -f "$O/opencode.json" ]; then

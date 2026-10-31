@@ -19,6 +19,13 @@ hooks and rules. Facts belong in files the agent looks up.
 7. Match the surrounding code's style, naming and comment density.
 8. Each repo's own `AGENTS.md` and test command win over this file.
 9. Stop when the task is done or a budget is hit. Say what is done, what is not, and what you verified.
+   End a multi-step task with a short checklist: done, not done, needs the user (with the exact
+   command), including unpushed commits and restarts.
+10. On long jobs, checkpoint after each green stage (a commit, or `LATEST` where there is no git) so a
+    crash or a dropped session loses one stage at most.
+11. When asked to change something everywhere, do all of it in one pass unless something is truly
+    ambiguous. Confirm a vague request in one line before a large change (all 21 models, or latest only?).
+12. When adding models to a list, use the latest non-dated IDs only, unless the user asks otherwise.
 
 ## Approvals
 
@@ -29,6 +36,16 @@ hooks and rules. Facts belong in files the agent looks up.
 3. State changes in external systems (tickets, messages, records) are drafts until the user approves them.
 4. Do not promise anything to a third party that is not actually being done.
 5. If a tool or hook blocks you, read the reason, do not route around it, and ask the user.
+6. The user often drives sessions from a phone through Remote Control and cannot type commands. Do
+   every step you are allowed to do yourself. Try a tool before saying you lack access. Hand back only
+   what truly needs them (sudo, a GUI privacy grant, a sign in, a blocked action), batched into one
+   script at the end.
+7. Run an installer or setup script against the real `$HOME` only after its dry run (or a throwaway
+   `HOME`) shows what it will touch.
+8. Before system work, run a read only preflight (permissions, tools, hardware) and sort the steps into
+   doable now, one user action, or blocked.
+9. Back up configs and repos before restructuring them. Prefer moving files to a dated holding folder
+   over deleting them: `mv`, verify, then ask before deleting.
 
 ## Writing for the user
 
@@ -39,6 +56,10 @@ hooks and rules. Facts belong in files the agent looks up.
    with short options.
 4. Investigate files, code and data yourself before asking the user to explain them.
 5. Documents written to disk cover the substance and nothing else.
+6. Show prompts and commands inline, not only on the clipboard. Put long URLs and tokens on their own
+   line in a code block.
+7. If the user asks for a closing format (a verdict line, a rating, a one liner), end with exactly that
+   format.
 
 ## Shell
 
@@ -46,6 +67,8 @@ hooks and rules. Facts belong in files the agent looks up.
 * Time-limit network calls and anything that waits (`timeout 60 …`, `curl --max-time`). Plain file
   and disk reads (`ls`, `du`, `jq`) stay unwrapped so they auto-allow.
 * Never read credential stores (`auth.json` files, `models-store.json`, keychains, `.secrets.zsh`).
+* `grep` a memory file for the one fact instead of reading all of it. Downscale or crop screenshots to
+  at most 1280 px wide before reading them, and never read the same image twice.
 
 ## Skills
 
