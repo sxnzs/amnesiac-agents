@@ -58,6 +58,7 @@ After install: open Codex once and approve the hook in `/hooks`. Restart any run
 
 * OpenCode reads both `~/.claude/skills` and `~/.agents/skills`, and both point at the same folders. If it warns about duplicate skill names, set `OPENCODE_DISABLE_CLAUDE_CODE_SKILLS=1`.
 * Pi (1.4+) has built in MCP (`pi mcp add`, `~/.pi/agent/mcp.json`) and no subagents in core (an extension such as `pi-subagent` adds them). `/verify` gives a fresh context check either way.
+* In Claude Code, REA is not a user MCP server. Its 207 tools load only inside the `reverse-engineer` agent (`adapters/claude/agents/`), through inline `mcpServers`. That list must be an array, a map is silently ignored, and `--strict-mcp-config` turns it off.
 * Tools stay per host on purpose (MCP config formats differ). Add servers grouped by user intent, and keep each host under about 30 tool definitions loaded at once.
 * Project level: copy `AGENTS.md` into a repo root, and put repo skills in `.agents/skills/` (Codex, OpenCode, Pi) plus `.claude/skills/` (Claude Code). A symlink from one to the other works.
 * Host file paths were checked in October 2026. See `skills/agent-architecture/references/hosts.md`.
