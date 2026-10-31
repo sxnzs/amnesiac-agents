@@ -41,7 +41,7 @@ If a check fails or you are blocked, stage nothing and report why.
 Finish with: stage, check results, next stage, and whether the whole plan is done."
 
 set +e
-claude -p "$prompt" --model "$model" --max-budget-usd "$budget" --permission-mode auto </dev/null 2>&1 | tee "$log"
+timeout 14400 claude -p "$prompt" --model "$model" --max-budget-usd "$budget" --permission-mode auto </dev/null 2>&1 | tee "$log"
 status=${PIPESTATUS[0]}
 set -e
 
