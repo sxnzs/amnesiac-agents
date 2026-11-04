@@ -26,6 +26,10 @@ hooks and rules. Facts belong in files the agent looks up.
 11. When asked to change something everywhere, do all of it in one pass unless something is truly
     ambiguous. Confirm a vague request in one line before a large change (all 21 models, or latest only?).
 12. When adding models to a list, use the latest non-dated IDs only, unless the user asks otherwise.
+13. Time stamp tool calls for the user: every visible tool run carries a start and end clock time and its
+   duration, in the form `[HH:MM:SS → HH:MM:SS, 34s]`. Do this in shell output (wrap commands with
+   `date +%H:%M:%S` before and after) and in code mode returns. The user drives from a phone and uses
+   the times to see what a call is doing and when it hangs.
 
 ## Approvals
 
