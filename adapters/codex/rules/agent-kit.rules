@@ -62,3 +62,64 @@ prefix_rule(
     decision = "prompt",
     justification = "sudo needs explicit user approval.",
 )
+
+prefix_rule(
+    pattern = [["cargo", "uv", "poetry", "flit", "hatch"], "publish"],
+    decision = "prompt",
+    justification = "Publishing packages needs explicit user approval.",
+    match = ["cargo publish", "uv publish"],
+    not_match = ["cargo build"],
+)
+
+prefix_rule(
+    pattern = ["twine", "upload"],
+    decision = "prompt",
+    justification = "Publishing packages needs explicit user approval.",
+)
+
+prefix_rule(
+    pattern = ["gem", "push"],
+    decision = "prompt",
+    justification = "Publishing packages needs explicit user approval.",
+)
+
+prefix_rule(
+    pattern = ["gh", "issue", ["create", "comment", "close", "delete"]],
+    decision = "prompt",
+    justification = "Posting or changing things on GitHub speaks as the user, so it needs explicit approval.",
+    match = ["gh issue comment 3 -b hi"],
+    not_match = ["gh issue view 3", "gh issue list"],
+)
+
+prefix_rule(
+    pattern = ["gh", "pr", ["comment", "review", "close"]],
+    decision = "prompt",
+    justification = "Posting or changing things on GitHub speaks as the user, so it needs explicit approval.",
+    match = ["gh pr comment 12 -b hi"],
+)
+
+prefix_rule(
+    pattern = ["gh", "repo", ["create", "delete", "archive", "rename"]],
+    decision = "prompt",
+    justification = "Posting or changing things on GitHub speaks as the user, so it needs explicit approval.",
+    not_match = ["gh repo view"],
+)
+
+prefix_rule(
+    pattern = ["gh", "gist", "create"],
+    decision = "prompt",
+    justification = "Posting or changing things on GitHub speaks as the user, so it needs explicit approval.",
+)
+
+prefix_rule(
+    pattern = [["vercel", "netlify", "flyctl", "fly", "wrangler", "firebase", "railway", "heroku"]],
+    decision = "prompt",
+    justification = "Deploy CLIs can publish, so they need explicit user approval.",
+    match = ["vercel deploy --prod", "wrangler deploy"],
+)
+
+prefix_rule(
+    pattern = [["mail", "mailx", "sendmail", "msmtp", "mutt"]],
+    decision = "prompt",
+    justification = "Sending mail needs explicit user approval.",
+)

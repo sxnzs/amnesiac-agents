@@ -57,6 +57,18 @@ unlink_kit() {  # remove dst only if it is a symlink into the kit, restore newes
   fi
 }
 
+place_copy() {  # Codex ignores symlinked rules files, so copy them; uninstall removes an identical copy
+  local src="$1" dst="$2"
+  if [ "$UNINSTALL" = 1 ]; then
+    if [ -f "$dst" ] && cmp -s "$src" "$dst"; then run rm "$dst"; say "  removed   $dst"; fi
+    return
+  fi
+  if [ -f "$dst" ] && [ ! -L "$dst" ] && cmp -s "$src" "$dst"; then say "  ok        $dst"; return; fi
+  if [ "$DRY" = 1 ]; then say "  would copy $dst"; return; fi
+  mkdir -p "$(dirname "$dst")"
+  { [ -e "$dst" ] || [ -L "$dst" ]; } && { mv "$dst" "$dst.bak.$STAMP"; say "  backup    $dst -> $dst.bak.$STAMP"; }
+  cp "$src" "$dst"; say "  copied    $dst"
+}
 place() { if [ "$UNINSTALL" = 1 ]; then unlink_kit "$2"; else link "$1" "$2"; fi; }
 jmerge() { python3 "$KIT/scripts/jsonmerge.py" "$([ "$UNINSTALL" = 1 ] && echo unmerge || echo merge)" "$1" "$2" $DRYFLAG; }
 
@@ -104,7 +116,7 @@ if want codex codex "$HOME/.codex"; then
   say "Codex"
   X="$HOME/.codex"
   place "$KIT/AGENTS.md"                         "$X/AGENTS.md"
-  place "$KIT/adapters/codex/rules/agent-kit.rules" "$X/rules/agent-kit.rules"
+  place_copy "$KIT/adapters/codex/rules/agent-kit.rules" "$X/rules/agent-kit.rules"
   place "$KIT/adapters/codex/agents/verifier.toml"  "$X/agents/verifier.toml"
   jmerge "$X/hooks.json" "$KIT/adapters/codex/hooks.json"
   if [ "$UNINSTALL" = 0 ]; then
