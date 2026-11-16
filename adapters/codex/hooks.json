@@ -2,7 +2,7 @@
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "^(Bash|apply_patch|Edit|Write)$",
+        "matcher": "^(Bash|apply_patch|Edit|Write|exec)$",
         "hooks": [
           {
             "type": "command",

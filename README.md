@@ -29,6 +29,7 @@ After install: open Codex once and approve the hook in `/hooks`. Restart any run
 | Deny gate | `guard/policy.json` | hook runs `guard.py` | hook runs `guard.py` | plugin uses `core.mjs` | extension uses `core.mjs` |
 | Ask gate | `guard/policy.json` | same hook (`ask`) | `~/.codex/rules/agent-kit.rules` | plugin permission hook (`ask`), plus `permission` in `opencode.json` | extension confirm dialog |
 | Verifier subagent | `adapters/*` | `~/.claude/agents/verifier.md` | `~/.codex/agents/verifier.toml` | `~/.config/opencode/agents/verifier.md` | `/verify` runs a fresh `pi -p` |
+| Code mode | harness native | `CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1` (interactive terminal) | `features.code_mode = true` | MCP and plugin tools in `execute` by default | `codemode.mode = "only"` |
 
 ## Skills included
 
@@ -47,17 +48,24 @@ After install: open Codex once and approve the hook in `/hooks`. Restart any run
 * `git-stop-warn.sh` (Claude Stop): one line when the repo is dirty or has unpushed commits. Never blocks.
 * `milestone-run.sh <plan-file> --check '<cmd>'`: one headless Claude stage. Claude stages the work, the script reruns the check and commits. Needs a clean tree. Exits 3 when nothing was staged and 4 when the check failed. Headless agents cannot commit, so a person starts this; the guard asks before an agent may.
 
+## When the guard blocks you
+
+Every refusal names the rule: `[agent-kit guard] Force push is blocked. Use --force-with-lease, push normally, or ask the user. (rule: force-push) Do not work around it.` Read the rule name, find it in `guard/policy.json`, and take the way forward the reason states, or ask the user. Do not reword a command to slip past a rule and do not edit a rule to unblock yourself: writing anything under `guard/` asks the user first, from the file tools and from the shell.
+
+Code mode is scanned as shell text so a nested `await tools.bash({ command: '...' })` cannot escape the rules. The string values of data keys (`content`, `oldText`, `text`, `body`, `message`, `summary`, `prompt`, `markdown`) are treated as prose and are not matched, so a script that writes a doc quoting a blocked command still runs. A template literal holding `${}` is code, so it stays scanned.
+
 ## Daily rules
 
 1. New procedure? Add a skill folder under `skills/`. Only `name` and `description` in frontmatter so all four hosts accept it. Then run `./install.sh` to link it.
-2. New hard rule? Add a regex to `guard/policy.json`. For an ask rule, mirror it in `adapters/codex/rules/agent-kit.rules` (the OpenCode plugin and the Claude hook read the policy directly).
+2. New hard rule? Add a regex to `guard/policy.json` (`bash` for commands, `paths` for files, `tools` for tool names such as MCP tools in connected apps). For an ask rule, mirror it in `adapters/codex/rules/agent-kit.rules` (the OpenCode plugin and the Claude hook read the policy directly).
 3. New global instruction? Only if it is true for every task. Otherwise it is a skill.
-4. Test the guard: `python3 guard/guard.py --test`, then `node guard/parity.mjs` to confirm `core.mjs` agrees on every case. Test Codex rules: `codex execpolicy check --pretty --rules adapters/codex/rules/agent-kit.rules -- git push`.
+4. Test the guard: `./guard/check.sh`. It lints the policy (every rule named, unique, valid and with a way forward), runs the self test, checks `core.mjs` agrees on every case, and probes the Codex rules. Add a case to `CASES` in `guard/guard.py` for every new rule.
 
 ## Notes
 
 * OpenCode reads both `~/.claude/skills` and `~/.agents/skills`, and both point at the same folders. If it warns about duplicate skill names, set `OPENCODE_DISABLE_CLAUDE_CODE_SKILLS=1`.
 * Pi (1.4+) has built in MCP (`pi mcp add`, `~/.pi/agent/mcp.json`) and no subagents in core (an extension such as `pi-subagent` adds them). `/verify` gives a fresh context check either way.
+* Code mode: the guard scans a script body (`code`/`script`) as shell text, blanks the string values of data keys so prose that quotes a blocked command stays writable, and still checks every nested call. `~/.config/opencode/tests/codemode-canary.test.sh` proves the OpenCode MCP path end to end; Codex and Pi were canaried on 2026-11-16 with `AGENT_KIT_POLICY` pointing at a deny rule, and both blocked the nested command. Claude Code's native mode is interactive only, so it was not canaried; its binary reports inner calls to PreToolUse and fails closed.
 * In Claude Code, REA is not a user MCP server. Its 207 tools load only inside the `reverse-engineer` agent (`adapters/claude/agents/`), through inline `mcpServers`. That list must be an array, a map is silently ignored, and `--strict-mcp-config` turns it off.
 * Tools stay per host on purpose (MCP config formats differ). Add servers grouped by user intent, and keep each host under about 30 tool definitions loaded at once.
 * Project level: copy `AGENTS.md` into a repo root, and put repo skills in `.agents/skills/` (Codex, OpenCode, Pi) plus `.claude/skills/` (Claude Code). A symlink from one to the other works.

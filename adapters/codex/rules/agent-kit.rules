@@ -1,7 +1,15 @@
 # Agent Kit rules for Codex. Installed to ~/.codex/rules/agent-kit.rules.
 # Mirrors the "ask" list in guard/policy.json. Deny is enforced by the guard hook.
+# Each block names the policy rule it mirrors as "# policy: <name>", and guard/check.sh fails when an ask rule
+# has no mirror here.
+#
+# hook-only: guard-shell-write
+# guard-shell-write is a shell regex the prefix DSL cannot express. Claude Code, OpenCode and Pi enforce it; in
+# Codex, shell writes into the kit's own guard directory are not gated.
+#
 # Test: codex execpolicy check --pretty --rules ~/.codex/rules/agent-kit.rules -- git commit -m x
 
+# policy: git-commit, git-push
 prefix_rule(
     pattern = ["git", ["commit", "push"]],
     decision = "prompt",
@@ -10,6 +18,7 @@ prefix_rule(
     not_match = ["git status", "git log"],
 )
 
+# policy: milestone-run
 prefix_rule(
     pattern = [["milestone-run.sh", "/Users/sainzs/agent-kit/bin/milestone-run.sh"]],
     decision = "prompt",
@@ -17,6 +26,7 @@ prefix_rule(
     match = ["milestone-run.sh PLAN.md --check true"],
 )
 
+# policy: reset-hard, git-clean-force
 prefix_rule(
     pattern = ["git", ["reset", "clean"]],
     decision = "prompt",
@@ -24,6 +34,7 @@ prefix_rule(
     match = ["git reset --hard", "git clean -fd"],
 )
 
+# policy: gh-publish
 prefix_rule(
     pattern = ["gh", ["pr", "release"], ["create", "merge"]],
     decision = "prompt",
@@ -32,6 +43,7 @@ prefix_rule(
     not_match = ["gh pr view 12", "gh pr list"],
 )
 
+# policy: npm-publish
 prefix_rule(
     pattern = [["npm", "pnpm", "yarn", "bun"], "publish"],
     decision = "prompt",
@@ -39,30 +51,35 @@ prefix_rule(
     match = ["npm publish", "pnpm publish --access public"],
 )
 
+# policy: docker-push
 prefix_rule(
     pattern = ["docker", "push"],
     decision = "prompt",
     justification = "Pushing images needs explicit user approval.",
 )
 
+# policy: terraform-apply
 prefix_rule(
     pattern = ["terraform", ["apply", "destroy"]],
     decision = "prompt",
     justification = "Infrastructure changes need explicit user approval.",
 )
 
+# policy: kubectl-change
 prefix_rule(
     pattern = ["kubectl", ["apply", "delete", "scale", "rollout"]],
     decision = "prompt",
     justification = "Cluster changes need explicit user approval.",
 )
 
+# policy: sudo
 prefix_rule(
     pattern = ["sudo"],
     decision = "prompt",
     justification = "sudo needs explicit user approval.",
 )
 
+# policy: publish-package
 prefix_rule(
     pattern = [["cargo", "uv", "poetry", "flit", "hatch"], "publish"],
     decision = "prompt",
@@ -71,18 +88,21 @@ prefix_rule(
     not_match = ["cargo build"],
 )
 
+# policy: publish-package
 prefix_rule(
     pattern = ["twine", "upload"],
     decision = "prompt",
     justification = "Publishing packages needs explicit user approval.",
 )
 
+# policy: publish-package
 prefix_rule(
     pattern = ["gem", "push"],
     decision = "prompt",
     justification = "Publishing packages needs explicit user approval.",
 )
 
+# policy: gh-write
 prefix_rule(
     pattern = ["gh", "issue", ["create", "comment", "close", "delete"]],
     decision = "prompt",
@@ -91,6 +111,7 @@ prefix_rule(
     not_match = ["gh issue view 3", "gh issue list"],
 )
 
+# policy: gh-write
 prefix_rule(
     pattern = ["gh", "pr", ["comment", "review", "close"]],
     decision = "prompt",
@@ -98,6 +119,7 @@ prefix_rule(
     match = ["gh pr comment 12 -b hi"],
 )
 
+# policy: gh-write
 prefix_rule(
     pattern = ["gh", "repo", ["create", "delete", "archive", "rename"]],
     decision = "prompt",
@@ -105,12 +127,14 @@ prefix_rule(
     not_match = ["gh repo view"],
 )
 
+# policy: gh-write
 prefix_rule(
     pattern = ["gh", "gist", "create"],
     decision = "prompt",
     justification = "Posting or changing things on GitHub speaks as the user, so it needs explicit approval.",
 )
 
+# policy: deploy
 prefix_rule(
     pattern = [["vercel", "netlify", "flyctl", "fly", "wrangler", "firebase", "railway", "heroku"]],
     decision = "prompt",
@@ -118,6 +142,7 @@ prefix_rule(
     match = ["vercel deploy --prod", "wrangler deploy"],
 )
 
+# policy: send-mail
 prefix_rule(
     pattern = [["mail", "mailx", "sendmail", "msmtp", "mutt"]],
     decision = "prompt",

@@ -22,7 +22,8 @@ const asInput: Record<string, (resource: string) => [string, Record<string, unkn
 
 function strictest(evaluate: Evaluate, action: string, resources: readonly string[]): Decision {
   const map = asInput[action]
-  if (!map) return { decision: null }
+  // Any other action is a tool name (MCP tools arrive as server_tool), checked by name.
+  if (!map) return evaluate(action, {})
   let ask: Decision | undefined
   for (const r of resources) {
     const result = evaluate(...map(r))

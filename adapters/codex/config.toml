@@ -6,6 +6,9 @@ sandbox_mode = "workspace-write"
 web_search = "cached"
 project_doc_max_bytes = 32768
 
+[features]
+code_mode = true
+
 [sandbox_workspace_write]
 network_access = false
 

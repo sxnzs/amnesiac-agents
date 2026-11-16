@@ -9,7 +9,21 @@ process.env.AGENT_KIT_POLICY ??= join(here, "policy.json");
 const { evaluate } = await import("./core.mjs");
 
 const cases = JSON.parse(execFileSync("python3", ["-I", join(here, "guard.py"), "--cases"], { encoding: "utf8" }));
+
+// Every pattern must compile in JavaScript as well as in Python, so a policy edit cannot poison one host.
+const policy = JSON.parse(await import("node:fs").then((fs) => fs.readFileSync(process.env.AGENT_KIT_POLICY, "utf8")));
 let failures = 0;
+for (const [group, rules] of Object.entries(policy).flatMap(([k, v]) => Object.entries(v).map(([g, r]) => [`${k}.${g}`, r]))) {
+  if (!Array.isArray(rules)) continue;
+  for (const rule of rules) {
+    try {
+      new RegExp(rule.pattern);
+    } catch (err) {
+      failures++;
+      console.log(`FAIL ${group} "${rule.name}": JavaScript cannot compile the pattern: ${err.message}`);
+    }
+  }
+}
 for (const [tool, input, expected] of cases) {
   const got = evaluate(tool, input).decision;
   if (got !== expected) {

@@ -1,8 +1,11 @@
 {
+  "env": {
+    "CLAUDE_CODE_EXPERIMENTAL_CODE_MODE": "1"
+  },
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "Bash|Write|Edit|MultiEdit|NotebookEdit",
+        "matcher": "Bash|Write|Edit|MultiEdit|NotebookEdit|mcp__.*|REPL",
         "hooks": [
           {
             "type": "command",
@@ -47,6 +50,13 @@
       "Read(**/*.pem)",
       "Read(**/id_rsa)",
       "Read(**/id_ed25519)"
+    ],
+    "ask": [
+      "mcp__notion__notion-calendar-cancel-events",
+      "mcp__notion__notion-create-comment",
+      "mcp__notion__notion-delete-comment",
+      "mcp__notion__notion-delete-databases",
+      "mcp__notion__notion-delete-pages"
     ]
   }
 }

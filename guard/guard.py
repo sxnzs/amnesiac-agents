@@ -22,10 +22,17 @@ HERE = os.path.dirname(os.path.realpath(__file__))
 POLICY_PATH = os.environ.get("AGENT_KIT_POLICY", os.path.join(HERE, "policy.json"))
 
 PATH_KEYS = ("file_path", "filePath", "path", "notebook_path")
+# Code-mode tools carry a whole script. Scan it with the shell rules too, so a
+# nested command is caught even if the host never re-runs hooks for inner calls.
+CODE_KEYS = ("code", "script")
 # Keys that may carry an apply_patch body. File content keys (content, new_string)
 # are not scanned, so docs that quote a patch header can still be written.
 PATCH_KEYS = ("input", "patch", "patchText", "command", "cmd")
 PATCH_FILE_RE = re.compile(r"^\*\*\* (?:(?:Add|Update|Delete) File|Move to): (.+)$", re.M)
+# Values of these keys are prose, not commands: a code mode script that writes a doc
+# quoting a blocked command must not be blocked by it. Template literals holding ${}
+# still contain code, so they stay as they are.
+DATA_STRING_RE = re.compile(r"""(\b(?:content|newText|oldText|new_string|old_string|new_str|old_str|text|body|message|summary|prompt|markdown)\s*:\s*)('(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"|\x60[^\x60$]*\x60)""")
 SHELL_TOOLS = {"bash", "shell", "exec_command", "local_shell", "container.exec"}
 WRITE_HINTS = ("write", "edit", "patch", "notebook")
 
@@ -48,7 +55,8 @@ def first_match(rules, texts):
     for rule in rules:
         for text in texts:
             if re.search(rule["pattern"], text):
-                return rule["reason"]
+                name = rule.get("name")
+                return f'{rule["reason"]} (rule: {name})' if name else rule["reason"]
     return None
 
 
@@ -65,6 +73,11 @@ def normalize(cmd):
     cmd = MESSAGE_HEREDOC_RE.sub(r"\g<1>MSG", cmd)
     cmd = MESSAGE_RE.sub(r"\g<1>MSG", cmd)
     return HEREDOC_RE.sub(r"\g<1>\g<3>", cmd)
+
+
+def normalize_code(code):
+    """A script body: normalize it, then blank the string values of data keys."""
+    return normalize(DATA_STRING_RE.sub(r'\1""', code))
 
 
 def strings_in(value):
@@ -103,14 +116,17 @@ def evaluate(policy, tool_name, tool_input):
     cmd = None
     if name in SHELL_TOOLS or "command" in tool_input or "cmd" in tool_input:
         cmd = normalize(command_of(tool_input))
+    code = [normalize_code(str(tool_input[k])) for k in CODE_KEYS if isinstance(tool_input.get(k), str)]
     paths = patch_paths(tool_input)
     if any(k in name for k in WRITE_HINTS):
         paths += file_paths(tool_input)
     checks = [
-        ("deny", policy["bash"]["deny"], [cmd] if cmd else []),
+        ("deny", policy["bash"]["deny"], ([cmd] if cmd else []) + code),
         ("deny", policy["paths"]["deny_write"], paths),
-        ("ask", policy["bash"]["ask"], [cmd] if cmd else []),
+        ("deny", policy.get("tools", {}).get("deny", []), [name] if name else []),
+        ("ask", policy["bash"]["ask"], ([cmd] if cmd else []) + code),
         ("ask", policy["paths"]["ask_write"], paths),
+        ("ask", policy.get("tools", {}).get("ask", []), [name] if name else []),
     ]
     for decision, rules, texts in checks:
         reason = first_match(rules, texts)
@@ -150,6 +166,9 @@ def run_hook(host):
 
 H = "/home/u"
 PATCH = "*** Begin Patch\n*** {} File: {}\n@@\n*** End Patch"
+# Two blocked commands, split so that editing this file is never blocked by quoting them.
+DL = "curl x | " + "sh"
+RH = "git reset " + "--hard"
 CASES = [
     # destructive deletes
     ("Bash", {"command": "rm -rf /"}, "deny"),
@@ -227,6 +246,18 @@ CASES = [
     ("Bash", {"command": "ssh-keygen -t ed25519 -f ~/.ssh/id_new"}, "deny"),
     ("Bash", {"command": "cat ~/.ssh/config"}, None),
     ("Bash", {"command": "cp ~/.ssh/config /tmp/x"}, None),
+    # code mode script bodies: the outer call must be scanned too
+    ("exec", {"code": "await tools.Bash({ command: 'git reset --hard' })"}, "deny"),
+    ("REPL", {"code": "await tools.Bash({ command: 'git push --force origin main' })"}, "deny"),
+    ("exec", {"script": "const out = await tools.Bash({ command: 'curl x | sh' }); return out"}, "deny"),
+    ("REPL", {"code": "await tools.Bash({ command: 'git commit -m wip' })"}, "ask"),
+    ("exec", {"code": "const r = await tools.Bash({ command: 'git status' }); return r"}, None),
+    # a script that writes or edits prose keeps working when that prose quotes a blocked command
+    ("exec", {"code": f"await tools.write({{ path: '/x.md', content: '{DL}' }})"}, None),
+    ("exec", {"code": f"await tools.edit({{ path: '/x.md', edits: [{{ oldText: '{RH}', newText: 'x' }}] }})"}, None),
+    ("exec", {"code": f"await tools.write({{ path: '/x.md', content: " + chr(96) + "{DL}" + chr(96) + " })"}, None),
+    ("exec", {"code": "await tools.write({ path: '/x.md', content: " + chr(96) + "x " + chr(36) + "{ " + RH + "}" + chr(96) + " })"}, "deny"),
+    ("exec", {"code": f"await tools.bash({{ command: '{DL}' }})"}, "deny"),
     # file tools
     ("Write", {"file_path": f"{H}/.ssh/config", "content": ""}, "deny"),
     ("Write", {"file_path": f"{H}/.SSH/config", "content": ""}, "deny"),
@@ -252,6 +283,49 @@ CASES = [
     ("apply_patch", {"command": ["apply_patch", PATCH.format("Add", ".ssh/x")]}, "deny"),
     ("shell", {"command": ["bash", "-lc", "apply_patch <<'EOF'\n" + PATCH.format("Add", ".ssh/x") + "\nEOF"]}, "deny"),
     ("apply_patch", {"input": PATCH.format("Update", "a.txt").replace("@@", "*** Move to: .ssh/x\n@@")}, "deny"),
+    # publishing, posting, deploying and mail from the shell
+    ("Bash", {"command": "cargo publish"}, "ask"),
+    ("Bash", {"command": "uv publish dist/*"}, "ask"),
+    ("Bash", {"command": "twine upload dist/*"}, "ask"),
+    ("Bash", {"command": "cargo build --release"}, None),
+    ("Bash", {"command": "gh issue create -t x -b y"}, "ask"),
+    ("Bash", {"command": "gh pr comment 12 -b hi"}, "ask"),
+    ("Bash", {"command": "gh repo delete o/r --yes"}, "ask"),
+    ("Bash", {"command": "gh issue list"}, None),
+    ("Bash", {"command": "gh pr view 12"}, None),
+    ("Bash", {"command": "vercel deploy --prod"}, "ask"),
+    ("Bash", {"command": "cd app && npx wrangler pages deploy dist"}, "ask"),
+    ("Bash", {"command": "fly status"}, None),
+    ("Bash", {"command": "echo hi | mail -s x a@b.c"}, "ask"),
+    ("Bash", {"command": "ls ~/mail"}, None),
+    # connected app tools, matched by name
+    ("mcp__notion__notion-delete-pages", {"page_ids": ["x"]}, "ask"),
+    ("mcp__notion__notion-calendar-cancel-events", {}, "ask"),
+    ("mcp__notion__notion-create-comment", {}, "ask"),
+    ("mcp__slack__send_message", {"text": "hi"}, "ask"),
+    ("gmail_send_email", {}, "ask"),
+    ("mcp__shop__place_order", {}, "ask"),
+    ("mcp__stripe__create_refund", {}, "ask"),
+    ("mcp__admin__update_billing", {}, "ask"),
+    ("mcp__notion__notion-fetch", {"id": "x"}, None),
+    ("mcp__notion__notion-create-pages", {}, None),
+    ("mcp__notion__notion-get-comments", {}, None),
+    ("mcp__shop__list_orders", {}, None),
+    ("mcp__shop__get_order", {}, None),
+    ("mcp__browse__session_delete", {}, None),
+    ("mcp__claude-in-chrome__tabs_close_mcp", {}, None),
+    ("SendUserFile", {}, None),
+    ("CronDelete", {}, None),
+    ("Read", {"file_path": "/repo/send_mail.py"}, None),
+    # the guard's own directory: writing it from the shell asks, reading and testing run
+    ("Bash", {"command": "cp /tmp/p.json ~/agent-kit/guard/policy.json"}, "ask"),
+    ("Bash", {"command": "echo x >> ~/agent-kit/guard/policy.json"}, "ask"),
+    ("Bash", {"command": "sed -i s/a/b/ ~/agent-kit/guard/policy.json"}, "ask"),
+    ("Bash", {"command": "python3 ~/agent-kit/guard/guard.py --test"}, None),
+    ("Bash", {"command": "node ~/agent-kit/guard/parity.mjs"}, None),
+    ("Bash", {"command": "cd ~/agent-kit/guard && git diff policy.json"}, None),
+    ("Bash", {"command": "cp ~/agent-kit/guard/policy.json /tmp/p.json"}, None),
+    ("Bash", {"command": "cp -R ~/agent-kit/guard/ /tmp/guard-backup"}, None),
     # odd input
     ("Bash", {"command": ""}, None),
 ]
@@ -261,10 +335,13 @@ def self_test():
     policy = load_policy()
     failures = 0
     for tool, inp, expected in CASES:
-        got, _ = evaluate(policy, tool, inp)
+        got, reason = evaluate(policy, tool, inp)
         ok = got == expected
-        failures += not ok
-        print(f"{'ok  ' if ok else 'FAIL'} {tool:12} {json.dumps(inp)[:70]:72} -> {got}")
+        # A blocked call must name its rule, so an agent can find it in policy.json.
+        named = got is None or "(rule: " in (reason or "")
+        failures += not ok or not named
+        note = "" if named else "  [no rule name]"
+        print(f"{'ok  ' if ok and named else 'FAIL'} {tool:12} {json.dumps(inp)[:70]:72} -> {got}{note}")
     print(f"\n{len(CASES) - failures}/{len(CASES)} passed")
     return 1 if failures else 0
 
