@@ -139,7 +139,7 @@ if want opencode opencode "$HOME/.config/opencode"; then
     place "$KIT/AGENTS.md"                                "$O/AGENTS.md"
   fi
   place "$KIT/adapters/opencode/agents/verifier.md"       "$O/agents/verifier.md"
-  place "$KIT/adapters/opencode/plugins/agent-kit-guard.ts" "$O/plugins/agent-kit-guard.ts"
+  place "$KIT/adapters/opencode/plugins/agent-kit-guard"    "$O/plugins/agent-kit-guard"
   if [ -f "$O/opencode.jsonc" ] && [ ! -f "$O/opencode.json" ]; then
     say "  skipped   $O/opencode.jsonc (JSONC). Merge adapters/opencode/opencode.fragment.json by hand"
   else
