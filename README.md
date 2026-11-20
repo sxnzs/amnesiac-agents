@@ -39,6 +39,21 @@ After install: open Codex once and approve the hook in `/hooks`. Restart any run
 * `ship`: commit and push finished work across every repo it touched.
 * `terminal-look`: change Ghostty's appearance and prove it on a live window.
 * `notion-workspace`: keep Notion organized by project.
+* `grill`: interview a design, plan or workflow as a decision tree.
+* `design`: deep modules, domain models, garden guardrails and throwaway prototypes.
+* `spec-build`: tracer-bullet specs, ordered tickets and test-first builds.
+* `debug`: diagnose hard bugs and regressions, resolve merge or rebase conflicts.
+* `verify-artifacts`: prove live behavior with runtime, browser, CLI and visual artifacts.
+* `diff-review`: artifact-first review of diffs and PRs, PR summaries and retros. Named so it does not shadow Claude Code's built in `/code-review`.
+* `writing`: fragments to beats to shaped prose.
+* `handoff`: primary-source research, cross-session handoffs and setup wizards.
+* `next`: recommend one next step and why.
+* `teach`: build understanding through practice.
+* `explain-code`: explain how code works and why it has that shape.
+* `agent-setup`: make a repo easy for agents to work in and prove changes in.
+* `bonsai`: whole-repo refactor in five gated phases so boundaries, bans and verification are enforced by tools, not prose.
+* `ui-design`, `visual-design`, `motion-design`: flows and states, look and feel, animation and gestures.
+* `write-swift`: Swift and SwiftUI against real toolchain rules.
 
 ## Tools in `bin/`
 

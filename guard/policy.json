@@ -71,6 +71,61 @@
         "name": "chmod-777",
         "pattern": "\\bchmod\\s+-R\\s+777\\b",
         "reason": "chmod -R 777 is blocked. Use a narrower mode, or ask the user."
+      },
+      {
+        "name": "git-checkout-force",
+        "pattern": "\\bgit(?:\\s+(?:-[Cc]\\s+\\S+|--[\\w-]+(?:=\\S+)?))*\\s+(?:checkout|switch)\\b[^;&|\\n]*\\s(?:--force|--discard-changes|-[a-zA-Z]*f[a-zA-Z]*)(?=\\s|$|[;&|)])",
+        "reason": "Forced checkout or switch discards uncommitted changes. Stash or commit first, or ask the user."
+      },
+      {
+        "name": "git-discard-all",
+        "pattern": "\\bgit(?:\\s+(?:-[Cc]\\s+\\S+|--[\\w-]+(?:=\\S+)?))*\\s+(?:checkout|restore)\\b(?![^;&|\\n]*\\s(?:--staged|-[a-zA-Z]*S[a-zA-Z]*)(?=\\s|$|[;&|)])(?![^;&|\\n]*\\s(?:--worktree|-[a-zA-Z]*W[a-zA-Z]*)(?=\\s|$|[;&|)])))[^;&|\\n]*\\s(?:--\\s+)?[\"']?\\./?[\"']?(?=\\s|$|[;&|)])",
+        "reason": "Wholesale discard of local changes is blocked. Target specific paths (e.g. git checkout -- src/file), or ask the user."
+      },
+      {
+        "name": "git-stash-drop",
+        "pattern": "\\bgit(?:\\s+(?:-[Cc]\\s+\\S+|--[\\w-]+(?:=\\S+)?))*\\s+stash\\s+(?:drop|clear)\\b",
+        "reason": "git stash drop and clear destroy stashed work. List stashes with git stash list, or ask the user."
+      },
+      {
+        "name": "git-worktree-remove-force",
+        "pattern": "\\bgit(?:\\s+(?:-[Cc]\\s+\\S+|--[\\w-]+(?:=\\S+)?))*\\s+worktree\\s+remove\\b[^;&|\\n]*\\s(?:-[a-zA-Z]*f[a-zA-Z]*|--force)(?=\\s|$|[;&|)])",
+        "reason": "Forced worktree removal discards uncommitted work in that tree. Use git worktree remove without -f, or ask the user."
+      },
+      {
+        "name": "git-reflog-expire",
+        "pattern": "\\bgit(?:\\s+(?:-[Cc]\\s+\\S+|--[\\w-]+(?:=\\S+)?))*\\s+reflog\\s+expire\\b",
+        "reason": "Expiring the reflog removes recovery paths for lost commits. Ask the user before expiring reflogs."
+      },
+      {
+        "name": "git-branch-force-delete",
+        "pattern": "\\bgit(?:\\s+(?:-[Cc]\\s+\\S+|--[\\w-]+(?:=\\S+)?))*\\s+branch\\b(?:[^;&|\\n]*\\s-[a-zA-Z]*D[a-zA-Z]*(?=\\s|$|[;&|)])|(?=[^;&|\\n]*\\s(?:--delete|-[a-zA-Z]*d[a-zA-Z]*)(?=\\s|$|[;&|)]))[^;&|\\n]*\\s(?:--force|-[a-zA-Z]*f[a-zA-Z]*)(?=\\s|$|[;&|)]))",
+        "reason": "Force deleting a branch discards unmerged commits. Use git branch -d instead, or ask the user."
+      },
+      {
+        "name": "git-update-ref-delete",
+        "pattern": "\\bgit(?:\\s+(?:-[Cc]\\s+\\S+|--[\\w-]+(?:=\\S+)?))*\\s+update-ref\\b[^;&|\\n]*\\s-d(?=\\s|$|[;&|)])",
+        "reason": "git update-ref -d deletes a ref directly. Use git branch -d for branches, or ask the user."
+      },
+      {
+        "name": "git-filter-branch",
+        "pattern": "\\bgit(?:\\s+(?:-[Cc]\\s+\\S+|--[\\w-]+(?:=\\S+)?))*\\s+filter-branch\\b",
+        "reason": "git filter-branch rewrites history across every branch. Use a targeted branch operation, or ask the user."
+      },
+      {
+        "name": "git-no-verify",
+        "pattern": "\\bgit(?:\\s+(?:-[Cc]\\s+\\S+|--[\\w-]+(?:=\\S+)?))*\\s+(?!push\\b[^;&|\\n]*\\s--dry-run(?=\\s|$|[;&|)]))[^;&|\\n]*\\s--no-verify(?=\\s|$|[;&|)])",
+        "reason": "Bypassing git hooks with --no-verify is blocked. Fix the hook failure, or ask the user."
+      },
+      {
+        "name": "git-hooks-bypass",
+        "pattern": "\\bgit\\b[^;&|\\n]*\\s-c\\s*[\"']?core\\.[Hh]ooks[Pp]ath\\b|\\bLIMINAL_SKIP_HOOKS=",
+        "reason": "Bypassing git hooks via core.hooksPath or LIMINAL_SKIP_HOOKS is blocked. Fix the hook failure, or ask the user."
+      },
+      {
+        "name": "rm-harness-or-code",
+        "pattern": "\\brm(?=[^;&|\\n]*\\s(?:-[a-zA-Z]*[rR][a-zA-Z]*|--recursive)(?=\\s|$))[^;&|\\n]*\\s(?:--\\s+)?[\"']?(?:(?:~|\\$HOME|\\$\\{HOME\\}|/Users/[^/\\s\"']+|/home/[^/\\s\"']+)/(?:\\.(?:claude|config)(?:/[^\\s\"';&|)]*)?|[Cc]ode/?\\*?)|\\.{1,2}/?\\*?)[\"']?(?=\\s|$|[;&|)])",
+        "reason": "Recursive delete of harness config, code workspace, or cwd/parent is blocked. Target one explicit subdirectory, or ask the user."
       }
     ],
     "ask": [

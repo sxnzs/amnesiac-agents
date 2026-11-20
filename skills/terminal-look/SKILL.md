@@ -16,7 +16,7 @@ Done means a live window shows the requested look. A config that validates prove
 
 ## Rules
 
-* Berkeley Mono stays the primary font. Do not swap to another family (e.g. Victor Mono) unless asked. Simulate the look with Berkeley Mono settings or fallbacks.
+* Berkeley Mono stays the primary font for upright text; italics use Operator Mono (owner's licence: Light Italic, Medium Italic for bold italic; owner choice 2026-11-16 over Victor Script, Dank Mono, Maple Mono and a Nordwand Mono trial). Do not swap to another family unless asked. Simulate the look with Berkeley Mono settings or fallbacks.
 * "Glass", "see-through" or "transparent" means real window transparency: low `background-opacity` plus `background-blur`, desktop visible behind. Not a tint, image or shader.
 * Never quit the running Ghostty. This session may live in it.
 * Font settings do not hot-reload. The live test recipe and the palette map are in memory `terminal-scene-system.md`.

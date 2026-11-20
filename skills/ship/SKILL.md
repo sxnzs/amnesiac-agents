@@ -1,6 +1,6 @@
 ---
 name: ship
-description: Commit and push finished work across every repo it touched, then report what landed. Use when the user says ship it, commit, commit and push, or save everything. Not for read only status (repo-status) or writing a PR or handoff (close-out).
+description: Commit and push finished work across every repo it touched, then report what landed. Use when the user says ship it, commit, commit and push, or save everything. Not for read only status (repo-status) or writing a PR summary (diff-review) or a handoff (handoff).
 ---
 
 # Ship
@@ -14,7 +14,8 @@ push to every remote unless they said local only.
    rescanning. Read `git status --short` and `git diff --stat` in each one.
 2. Stage only the files this work changed. Leave out scratch output, `__pycache__`, build dirs,
    and changes someone else made (an unfamiliar diff hunk counts). Name what you left out.
-3. Write the message with **close-out**'s commit guidance: what changed, then why. End it with the
+3. Write the message: a subject that says what changed, then why. For a fix, name the confirmed
+   cause; for a change with a behavior contract, the check that proves it. End it with the
    attribution lines the session gives you.
 4. Push to every remote in `git remote`. A repo with no remote is reported as `no remote`, not
    skipped silently.
