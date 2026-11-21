@@ -16,15 +16,15 @@ usage() { sed -n '2,9p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' >&2; exit 2; 
 tool="$1"; shift
 
 export CODEMODE_SESSION=1
-# An inherited off value beats --settings in Claude Code, so a session started
-# from a shell that carries one must override it.
-export CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1
 
 case "$tool" in
   claude)
+    # An inherited off value beats --settings in Claude Code, so override it.
+    export CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1
     exec claude --settings "$KIT/overlays/claude-codemode.json" "$@"
     ;;
   codex)
+    export CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1
     exec codex -c features.code_mode=true \
       -c 'shell_environment_policy.set.CLAUDE_CODE_EXPERIMENTAL_CODE_MODE="1"' \
       -c 'shell_environment_policy.set.CODEMODE_SESSION="1"' \
