@@ -7,7 +7,7 @@ web_search = "cached"
 project_doc_max_bytes = 32768
 
 [features]
-code_mode = true
+code_mode = false
 
 [sandbox_workspace_write]
 network_access = false

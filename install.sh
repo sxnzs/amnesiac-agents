@@ -81,7 +81,8 @@ say "Shared (~/.agents)"
 place "$KIT"           "$HOME/.agents/agent-kit"
 place "$KIT/AGENTS.md" "$HOME/.agents/AGENTS.md"
 link_skills "$HOME/.agents/skills"          # read by Codex, OpenCode and Pi
-[ "$UNINSTALL" = 1 ] || run chmod +x "$KIT/guard/guard.py" "$KIT/scripts/jsonmerge.py"
+place "$KIT/bin/cm"    "$HOME/.local/bin/cm"  # per session code mode, see CODEMODE.md
+[ "$UNINSTALL" = 1 ] || run chmod +x "$KIT/guard/guard.py" "$KIT/scripts/jsonmerge.py" "$KIT/bin/cm"
 
 # ---------------------------------------------------------------- Claude Code
 if want claude claude "$HOME/.claude"; then
