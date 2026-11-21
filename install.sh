@@ -91,6 +91,7 @@ if want claude claude "$HOME/.claude"; then
   link_skills "$C/skills"
   place "$KIT/adapters/claude/agents/verifier.md" "$C/agents/verifier.md"
   place "$KIT/adapters/claude/agents/reverse-engineer.md" "$C/agents/reverse-engineer.md"
+  place "$KIT/adapters/claude/CLAUDE.md" "$C/CLAUDE.md"   # Claude-only rules; AGENTS.md still loads by walk up
   jmerge "$C/settings.json" "$KIT/adapters/claude/settings.fragment.json"
   IMPORT='@~/.agents/AGENTS.md'
   if [ "$UNINSTALL" = 1 ]; then
