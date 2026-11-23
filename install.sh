@@ -82,7 +82,7 @@ place "$KIT"           "$HOME/.agents/agent-kit"
 place "$KIT/AGENTS.md" "$HOME/.agents/AGENTS.md"
 link_skills "$HOME/.agents/skills"          # read by Codex, OpenCode and Pi
 place "$KIT/bin/cm"    "$HOME/.local/bin/cm"  # per session code mode, see CODEMODE.md
-[ "$UNINSTALL" = 1 ] || run chmod +x "$KIT/guard/guard.py" "$KIT/scripts/jsonmerge.py" "$KIT/bin/cm"
+[ "$UNINSTALL" = 1 ] || run chmod +x "$KIT/guard/guard.py" "$KIT/scripts/jsonmerge.py" "$KIT/scripts/check_skills.py" "$KIT/scripts/verify" "$KIT/bin/cm"
 
 # ---------------------------------------------------------------- Claude Code
 if want claude claude "$HOME/.claude"; then
@@ -162,5 +162,7 @@ fi
 if [ "$UNINSTALL" = 0 ] && [ "$DRY" = 0 ]; then
   say "Guard self test"
   python3 "$KIT/guard/guard.py" --test | tail -n 1
+  say "Skills check"
+  python3 "$KIT/scripts/check_skills.py" --check-links "$HOME/.agents/skills"
 fi
 say "Done."

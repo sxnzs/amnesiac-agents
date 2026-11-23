@@ -86,7 +86,7 @@ def parse_frontmatter(text: str) -> tuple[dict[str, str] | None, int]:
     return data, len(lines) - end_idx - 1
 
 
-def check_links(md_path: Path, errors: list[str]) -> None:
+def check_links(md_path: Path, errors: list[str], linked_targets: set[Path] | None = None) -> None:
     text = md_path.read_text(encoding="utf-8")
     for line_no, line in strip_fenced_blocks(text):
         for match in MD_LINK_RE.finditer(line):
@@ -99,6 +99,8 @@ def check_links(md_path: Path, errors: list[str]) -> None:
             resolved = (md_path.parent / target_part).resolve()
             if not resolved.exists():
                 errors.append(f"{md_path}:{line_no}: broken link -> {raw_target}")
+            elif linked_targets is not None:
+                linked_targets.add(resolved)
 
 
 def check_ghost_skills(md_path: Path, errors: list[str]) -> None:
@@ -168,13 +170,20 @@ def validate_skills(skills_dir: Path, check_symlinks: Path | None) -> list[str]:
                 if heading not in evals_text:
                     errors.append(f"{evals_md}: missing {heading!r} section")
 
+        linked_targets: set[Path] = set()
+        ref_md_files: list[Path] = []
         for md_file in sorted(skill_dir.rglob("*.md")):
-            check_links(md_file, errors)
+            check_links(md_file, errors, linked_targets)
             check_ghost_skills(md_file, errors)
             if "references" in md_file.relative_to(skill_dir).parts:
+                ref_md_files.append(md_file)
                 ref_fm, _ = parse_frontmatter(md_file.read_text(encoding="utf-8"))
                 if ref_fm is not None:
                     errors.append(f"{md_file}: reference file should not carry skill YAML frontmatter")
+
+        for ref_md in ref_md_files:
+            if ref_md.resolve() not in linked_targets:
+                errors.append(f"{ref_md}: unreferenced markdown file under references/")
 
     if check_symlinks is not None:
         if not check_symlinks.is_dir():

@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# Unified Layer 2 verification gate for ~/agent-kit.
+set -euo pipefail
+export PYTHONDONTWRITEBYTECODE=1
+
+KIT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$KIT"
+
+echo "== guard checks"
+./guard/check.sh
+
+echo
+echo "== skill validator"
+if [ -d "$HOME/.agents/skills" ]; then
+  python3 scripts/check_skills.py --check-links "$HOME/.agents/skills"
+else
+  python3 scripts/check_skills.py
+fi
+
+echo
+echo "== skill validator unit tests"
+python3 scripts/test_check_skills.py
+
+echo
+echo "== prose linter unit tests"
+python3 skills/writing/scripts/test_check_prose.py
+
+echo
+echo "== prose linter (SKILL.md)"
+python3 skills/writing/scripts/check_prose.py --strict skills/*/SKILL.md
+
+echo
+echo "== shell syntax"
+bash -n install.sh guard/check.sh scripts/verify bin/*.sh skills/diff-review/scripts/wizard-template.sh
+echo "ok: shell syntax clean"
+
+echo
+echo "verify: all checks passed"
