@@ -5,7 +5,7 @@ description: Design, review, or simplify an AI agent or harness. Use when decidi
 
 # Agent architecture
 
-Default design: one model, one context window, an open tool loop, and context loaded only when needed. Every extra agent, router, or pipeline stage must earn its place with an eval result.
+Default design: one model, one context window, an open tool loop, and context loaded only when needed. Every extra agent, router, or pipeline stage must earn its place with measured evidence.
 
 ## Inverse Trust Pyramid & Garden discipline
 
@@ -29,7 +29,7 @@ Push reliability downward in the trust stack, and tend the codebase as a garden 
 | Hook / rule | L2 | Non-negotiable gates: deny, ask, validate, audit | Always by harness; invisible until fired |
 | Budget | L2 | Turn, cost, and time limits; write gates | Harness |
 | Subagent | L1 | Isolated context boundary | Only under the three conditions below |
-| Skill | L4/L3 | Procedures, judgment calls, deterministic `scripts/` | Description always, body on demand |
+| Skill | L4/L3 | Procedures, judgment calls, deterministic `scripts/` | Description always (model-invoked) or explicit call only (user-invoked); body on demand |
 | Knowledge | L4 | Reference facts: policies, specs, definitions | Via lookup tool or skill reference file |
 | System prompt | L4 | Identity, voice, universal invariants | Always. Keep short, one owner |
 
@@ -55,6 +55,6 @@ Split by context boundary (independent research, clean interfaces, black-box ver
 
 ## How to run a review
 
-1. Inventory every prompt, agent, skill, tool, hook, and eval with owner and traffic; map each to a primitive and trust layer.
+1. Inventory every prompt, agent, skill, tool, hook, and check with owner and traffic; map each to a primitive and trust layer.
 2. Flag subagents failing the three conditions (tell the user to run /fold-subagent); move enforceable rules down from Layer 4 prose to Layers 1 to 3.
-3. Report as a table (item, current primitive/layer, target, reason, risk), then the first single change and eval to judge it. Measure, change one thing, keep what holds up.
+3. Report as a table (item, current primitive/layer, target, reason, risk), then the first single change and check to judge it. Measure, change one thing, keep what holds up.
