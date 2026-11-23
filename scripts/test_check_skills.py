@@ -15,12 +15,29 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from check_skills import main, validate_skills  # noqa: E402
 
 
+def _update_bucket_readme(root: Path, bucket: str, name: str, *, user_invoked: bool) -> None:
+    readme = root / bucket / "README.md"
+    if not readme.is_file():
+        readme.write_text(
+            f"# {bucket}\n\n## User-invoked\n\n## Model-invoked\n",
+            encoding="utf-8",
+        )
+    text = readme.read_text(encoding="utf-8")
+    entry = f"* [{name}]({name}/SKILL.md): summary.\n"
+    if entry in text:
+        return
+    marker = "## User-invoked\n" if user_invoked else "## Model-invoked\n"
+    text = text.replace(marker, marker + "\n" + entry, 1)
+    readme.write_text(text, encoding="utf-8")
+
+
 def _write_valid_skill(
     root: Path,
     name: str = "demo-skill",
     bucket: str = "engineering",
     *,
     user_invoked: bool = False,
+    list_in_readme: bool = True,
 ) -> Path:
     skill = root / bucket / name
     (skill / "references").mkdir(parents=True)
@@ -40,6 +57,8 @@ def _write_valid_skill(
     )
     (skill / "agents" / "openai.yaml").write_text(twin, encoding="utf-8")
     (skill / "references" / "guide.md").write_text("# Guide\n\nDetails.\n", encoding="utf-8")
+    if list_in_readme:
+        _update_bucket_readme(root, bucket, name, user_invoked=user_invoked)
     return skill
 
 
@@ -266,6 +285,22 @@ class CheckSkillsTests(unittest.TestCase):
             self.assertIn("Skill tool call targets user-invoked skill 'user-target'", errors[3])
             self.assertIn("Skill tool call targets unknown skill 'ghost-skill'", errors[4])
             self.assertIn("'tell the user to run /missing-cmd' names unknown skill", errors[5])
+
+    def test_bucket_readme_and_ask_kit_listing_enforced(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            skills_dir = Path(tmp) / "skills"
+            _write_valid_skill(skills_dir, name="listed-user", bucket="engineering", user_invoked=True)
+            _write_valid_skill(skills_dir, name="unlisted-skill", bucket="engineering", user_invoked=False, list_in_readme=False)
+            ask_kit = _write_valid_skill(skills_dir, name="ask-kit", bucket="productivity", user_invoked=True)
+            (ask_kit / "SKILL.md").write_text(
+                "---\nname: ask-kit\ndescription: Route to user-invoked skills.\ndisable-model-invocation: true\n---\n\n"
+                "# Ask Kit\n\nSee [guide](references/guide.md).\n- `/ask-kit`: router.\n",
+                encoding="utf-8",
+            )
+            errors = validate_skills(skills_dir, None)
+            self.assertEqual(len(errors), 2, errors)
+            self.assertIn("skill 'unlisted-skill' missing under 'Model-invoked'", errors[0])
+            self.assertIn("user-invoked skill '/listed-user' not listed in ask-kit", errors[1])
 
 
 if __name__ == "__main__":

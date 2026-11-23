@@ -182,6 +182,65 @@ def check_cross_skill_refs(
                 errors.append(f"{md_path}:{line_no}: 'tell the user to run /{target}' names unknown skill {target!r}")
 
 
+def check_bucket_readmes_and_router(
+    skills_dir: Path,
+    discovered: list[tuple[str, Path]],
+    skill_kinds: dict[str, bool],
+    errors: list[str],
+) -> None:
+    by_bucket: dict[str, list[Path]] = {}
+    ask_kit_md: Path | None = None
+    for bucket, skill_dir in discovered:
+        by_bucket.setdefault(bucket, []).append(skill_dir)
+        if skill_dir.name == "ask-kit":
+            ask_kit_md = skill_dir / "SKILL.md"
+
+    for bucket, skill_dirs in sorted(by_bucket.items()):
+        readme = skills_dir / bucket / "README.md"
+        if not readme.is_file():
+            errors.append(f"{skills_dir / bucket}: missing README.md")
+            continue
+        section: str | None = None
+        listed: dict[str, set[str]] = {"user": set(), "model": set()}
+        for _line_no, line in strip_fenced_blocks(readme.read_text(encoding="utf-8")):
+            stripped = line.strip()
+            if stripped.startswith("#"):
+                heading = stripped.lstrip("#").strip().lower()
+                if heading == "user-invoked":
+                    section = "user"
+                elif heading == "model-invoked":
+                    section = "model"
+                else:
+                    section = None
+                continue
+            if section is not None:
+                for m in MD_LINK_RE.finditer(line):
+                    target = m.group(1)
+                    if target.endswith("/SKILL.md"):
+                        listed[section].add(target[: -len("/SKILL.md")])
+
+        for skill_dir in skill_dirs:
+            name = skill_dir.name
+            expected_sec = "user" if skill_kinds.get(name, False) else "model"
+            other_sec = "model" if expected_sec == "user" else "user"
+            if name not in listed[expected_sec]:
+                heading_label = "User-invoked" if expected_sec == "user" else "Model-invoked"
+                errors.append(
+                    f"{readme}: skill {name!r} missing under '{heading_label}' (expected link to {name}/SKILL.md)"
+                )
+            if name in listed[other_sec]:
+                wrong_label = "User-invoked" if other_sec == "user" else "Model-invoked"
+                errors.append(f"{readme}: skill {name!r} listed under wrong heading '{wrong_label}'")
+
+    if ask_kit_md is not None and ask_kit_md.is_file():
+        ask_text = ask_kit_md.read_text(encoding="utf-8")
+        if SKILL_CALL_RE.search(ask_text):
+            errors.append(f"{ask_kit_md}: router must name skills and never call the Skill tool")
+        for name, is_user in sorted(skill_kinds.items()):
+            if is_user and not re.search(rf"/{re.escape(name)}(?![a-z0-9-])", ask_text):
+                errors.append(f"{ask_kit_md}: user-invoked skill '/{name}' not listed in ask-kit")
+
+
 def check_ghost_skills(md_path: Path, errors: list[str]) -> None:
     text = md_path.read_text(encoding="utf-8")
     for line_no, line in strip_fenced_blocks(text):
@@ -353,6 +412,8 @@ def validate_skills(skills_dir: Path, check_symlinks: Path | None) -> list[str]:
         for ref_md in ref_md_files:
             if ref_md.resolve() not in reachable:
                 errors.append(f"{ref_md}: unreachable markdown file under references/")
+
+    check_bucket_readmes_and_router(skills_dir, discovered, skill_kinds, errors)
 
     if check_symlinks is not None:
         if not check_symlinks.is_dir():

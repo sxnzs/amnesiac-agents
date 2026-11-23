@@ -33,28 +33,36 @@ After install: open Codex once and approve the hook in `/hooks`. Restart any run
 
 ## Skills included
 
-* `agent-architecture`: design, review, or simplify an agent or harness.
-* `skill-hygiene`: create, audit, deduplicate, or prune skills, tool descriptions, and system prompts.
-* `fold-subagent`: fold an unnecessary subagent, router, or specialist into skills and tools in the main loop.
-* `ambition-amplifier`: explicit-only (`/ambition-amplifier`) lens to push a task higher on Altitude, Depth, and Range with real tools and an outside judge.
-* `bonsai`: whole-repo refactor in five gated phases so boundaries, bans, and verification are enforced by tools instead of prose.
-* `agent-setup`: onboard a repository for agents and fix recurring session failures without a full rewrite.
-* `debug`: empirical root-cause diagnosis and git merge/rebase conflict resolution.
-* `verify-artifacts`: Layer 3 runtime, browser, CLI, and visual verification artifacts and done-checking claimed work.
-* `design`: deep modules, domain models (`CONTEXT.md`, `docs/adr/`), and throwaway prototypes.
-* `spec-build`: turn settled decisions into local specs, wayfinding maps, and vertical TDD slices.
-* `grill`: decision-tree design interviews to stress-test ideas and settle requirements.
-* `diff-review`: artifact-first code review and concise PR summaries. Named so it does not shadow Claude Code's built-in `/code-review`.
-* `retro`: run a session retrospective and promote repeated corrections downward into deterministic checks.
-* `next`: read the current state of the work and recommend one concrete next step.
-* `handoff`: delegate primary-source research, write cross-session handoffs, and script human-only setup wizards.
-* `ship`: commit and push finished work cleanly across every touched repository.
-* `jev-search`: web search ranked and best-picked by TypeSafe Jev (`jev_search.py`).
-* `prewalk`: land the first vertical code slice or opening Spanish/prose beat, then hand the live trajectory and deterministic lint gate to a fast worker (e.g. DeepSeek V4.1 Flash 1017).
-* `ui-design`: flows, states, and in-place prototypes, plus concrete visual tokens (`references/visual-design.md`) and animation/gesture physics (`references/motion-design.md`).
-* `writing`: fragments to beats to shaped prose with AI-tells, agent-facing prose, and neutral Latin American Spanish checks (`scripts/check_prose.py`).
-* `teach`: teach a concept and build lasting understanding through guided practice.
-* `explain-code`: evidence-backed code explanations anchored in files, call paths, and history.
+Skills live in three buckets: [engineering](skills/engineering/README.md), [productivity](skills/productivity/README.md), and [in-progress](skills/in-progress/README.md) (beta, skipped by `install.sh`). Run `/ask-kit` when you only want to remember one command.
+
+### User-invoked
+
+* [agent-setup](skills/engineering/agent-setup/SKILL.md): onboard a repository for agents and fix recurring session failures without a full rewrite.
+* [ambition-amplifier](skills/productivity/ambition-amplifier/SKILL.md): push a task higher on Altitude, Depth, and Range using real tools, raw data, and an outside judge.
+* [ask-kit](skills/productivity/ask-kit/SKILL.md): map every user-invoked skill by workflow stage so you only need to remember one name.
+* [bonsai](skills/engineering/bonsai/SKILL.md): refactor a whole repo in five gated phases so boundaries, bans, and checks live in tools instead of prose.
+* [fold-subagent](skills/engineering/fold-subagent/SKILL.md): fold an unnecessary subagent, router, or specialist into skills and tools in the main loop.
+* [handoff](skills/productivity/handoff/SKILL.md): delegate primary-source research, write cross-session handoffs, and script human-only setup wizards.
+* [next](skills/productivity/next/SKILL.md): read the current state of the work and recommend one concrete next step.
+* [prewalk](skills/productivity/prewalk/SKILL.md): land the first real slice or opening section and hand off the live trajectory and check gate to a fast worker.
+* [retro](skills/engineering/retro/SKILL.md): run a session retrospective and promote repeated corrections downward into deterministic checks.
+* [ship](skills/engineering/ship/SKILL.md): commit and push finished work cleanly across every touched repository.
+* [spec-build](skills/engineering/spec-build/SKILL.md): turn settled decisions into local specs, wayfinding maps, and vertical TDD slices.
+* [teach](skills/productivity/teach/SKILL.md): teach a concept and build lasting understanding through guided practice.
+
+### Model-invoked
+
+* [agent-architecture](skills/engineering/agent-architecture/SKILL.md): design, review, or simplify an AI agent or harness.
+* [debug](skills/engineering/debug/SKILL.md): empirical root-cause diagnosis and git merge or rebase conflict resolution.
+* [design](skills/engineering/design/SKILL.md): deep modules, domain models (`CONTEXT.md`, `docs/adr/`), and throwaway prototypes.
+* [diff-review](skills/engineering/diff-review/SKILL.md): verification-artifact-first code review and concise PR summaries. Named so it does not shadow Claude Code's built-in `/code-review`.
+* [explain-code](skills/productivity/explain-code/SKILL.md): evidence-backed code explanations anchored in files, call paths, and history.
+* [grill](skills/productivity/grill/SKILL.md): decision-tree design interviews to stress-test ideas and settle requirements.
+* [jev-search](skills/productivity/jev-search/SKILL.md): web search where result relevance matters, ranked by TypeSafe Jev.
+* [skill-hygiene](skills/engineering/skill-hygiene/SKILL.md): create, audit, deduplicate, or prune skills, tool descriptions, and system prompts.
+* [ui-design](skills/engineering/ui-design/SKILL.md): flows, states, in-place prototypes, visual tokens, and motion physics.
+* [verify-artifacts](skills/engineering/verify-artifacts/SKILL.md): Layer 3 runtime, browser, CLI, and visual verification artifacts and done-checking claimed work.
+* [writing](skills/productivity/writing/SKILL.md): writing workflow from raw fragments through grounded beats to shaped prose.
 
 ## Tools in `bin/`
 
