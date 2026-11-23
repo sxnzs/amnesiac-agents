@@ -82,7 +82,18 @@ place "$KIT"           "$HOME/.agents/agent-kit"
 place "$KIT/AGENTS.md" "$HOME/.agents/AGENTS.md"
 link_skills "$HOME/.agents/skills"          # read by Codex, OpenCode and Pi
 place "$KIT/bin/cm"    "$HOME/.local/bin/cm"  # per session code mode, see CODEMODE.md
-[ "$UNINSTALL" = 1 ] || run chmod +x "$KIT/guard/guard.py" "$KIT/scripts/jsonmerge.py" "$KIT/scripts/check_skills.py" "$KIT/scripts/verify" "$KIT/bin/cm"
+[ "$UNINSTALL" = 1 ] || run chmod +x "$KIT/guard/guard.py" "$KIT/scripts/jsonmerge.py" "$KIT/scripts/check_skills.py" "$KIT/scripts/verify" "$KIT/bin/cm" "$KIT/.githooks/pre-push"
+if [ -d "$KIT/.git" ] && [ -d "$KIT/.githooks" ]; then
+  if [ "$UNINSTALL" = 1 ]; then
+    if [ "$(git -C "$KIT" config --get core.hooksPath 2>/dev/null || true)" = ".githooks" ]; then
+      run git -C "$KIT" config --unset core.hooksPath; say "  unset     core.hooksPath"
+    fi
+  elif [ "$(git -C "$KIT" config --get core.hooksPath 2>/dev/null || true)" = ".githooks" ]; then
+    say "  ok        git core.hooksPath=.githooks"
+  else
+    run git -C "$KIT" config core.hooksPath .githooks; say "  set       git core.hooksPath=.githooks"
+  fi
+fi
 
 # ---------------------------------------------------------------- Claude Code
 if want claude claude "$HOME/.claude"; then

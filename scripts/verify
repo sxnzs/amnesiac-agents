@@ -25,10 +25,10 @@ run_stage() {
 check_shell_scripts() {
   local count=0
   local failed=0
-  local has_shellcheck=0
   local file shebang
-  if command -v shellcheck >/dev/null 2>&1; then
-    has_shellcheck=1
+  if ! command -v shellcheck >/dev/null 2>&1; then
+    echo "ERROR: shellcheck not found (install via Brewfile)" >&2
+    return 1
   fi
   while IFS= read -r -d '' file; do
     IFS= read -r shebang < "$file" || continue
@@ -36,25 +36,17 @@ check_shell_scripts() {
       '#!/usr/bin/env bash'*|'#!/bin/bash'*)
         count=$((count + 1))
         bash -n "$file" || failed=1
-        if [ "$has_shellcheck" -eq 1 ]; then
-          shellcheck -S warning "$file" || failed=1
-        fi
+        shellcheck -S warning "$file" || failed=1
         ;;
       '#!/usr/bin/env sh'*|'#!/bin/sh'*)
         count=$((count + 1))
         sh -n "$file" || failed=1
-        if [ "$has_shellcheck" -eq 1 ]; then
-          shellcheck -S warning "$file" || failed=1
-        fi
+        shellcheck -S warning "$file" || failed=1
         ;;
     esac
   done < <(find . -path './.git' -prune -o -type f -print0)
   if [ "$failed" -eq 0 ]; then
-    if [ "$has_shellcheck" -eq 1 ]; then
-      echo "ok: $count shell script(s) syntax and shellcheck clean"
-    else
-      echo "ok: $count shell script(s) syntax clean (shellcheck not installed)"
-    fi
+    echo "ok: $count shell script(s) syntax and shellcheck clean"
   fi
   return "$failed"
 }

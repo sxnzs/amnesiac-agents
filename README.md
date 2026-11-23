@@ -60,7 +60,7 @@ Code mode is scanned as shell text so a nested `await tools.bash({ command: '...
 
 ## Daily rules
 
-1. New procedure? Add a skill folder under `skills/` (only `name` and `description` in frontmatter, plus `evals.md`), validate with `./scripts/verify`, then run `./install.sh` to link it.
+1. New procedure? Add a skill folder under `skills/` (only `name` and `description` in frontmatter, plus `evals.md`), validate with `./scripts/verify`, then run `./install.sh` to link it (also sets `git config core.hooksPath .githooks` so pushes run `./scripts/verify` automatically).
 2. New hard rule? Add a regex to `guard/policy.json` (`bash` for commands, `paths` for files, `tools` for tool names such as MCP tools in connected apps). For an ask rule, mirror it in `adapters/codex/rules/agent-kit.rules` (the OpenCode plugin and the Claude hook read the policy directly).
 3. New global instruction? Only if it is true for every task. Otherwise it is a skill.
 4. Test the guard: `./guard/check.sh`. It lints the policy (every rule named, unique, valid and with a way forward), runs the self test, checks `core.mjs` agrees on every case, and probes the Codex rules. Add a case to `CASES` in `guard/guard.py` for every new rule.
