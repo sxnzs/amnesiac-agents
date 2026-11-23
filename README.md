@@ -41,7 +41,8 @@ After install: open Codex once and approve the hook in `/hooks`. Restart any run
 * `design`: deep modules, domain models (`CONTEXT.md`, `docs/adr/`), and throwaway prototypes.
 * `spec-build`: turn settled decisions into local specs, wayfinding maps, and vertical TDD slices.
 * `grill`: decision-tree design interviews to stress-test ideas and settle requirements.
-* `diff-review`: artifact-first code review, concise PR summaries, retros, shipping across repos (`references/ship.md`), cross-session handoffs and setup wizards (`references/handoff.md`), and recommending one next step (`references/next.md`). Named so it does not shadow Claude Code's built-in `/code-review`.
+* `diff-review`: artifact-first code review, concise PR summaries, retros, cross-session handoffs and setup wizards (`references/handoff.md`), and recommending one next step (`references/next.md`). Named so it does not shadow Claude Code's built-in `/code-review`.
+* `ship`: commit and push finished work cleanly across every touched repository.
 * `jev-search`: web search ranked and best-picked by TypeSafe Jev (`jev_search.py`).
 * `prewalk`: land the first vertical code slice or opening Spanish/prose beat, then hand the live trajectory and deterministic lint gate to a fast worker (e.g. DeepSeek V4.1 Flash 1017).
 * `ui-design`: flows, states, and in-place prototypes, plus concrete visual tokens (`references/visual-design.md`) and animation/gesture physics (`references/motion-design.md`).

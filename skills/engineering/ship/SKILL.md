@@ -1,6 +1,10 @@
-# Ship
+---
+name: ship
+description: Commit and push finished work cleanly across every touched repository.
+disable-model-invocation: true
+---
 
-Read when the user asks to ship it, commit, commit and push, or save everything across every touched repo.
+# Ship
 
 The user asked to commit, so commit and push every repo the work touched. Their rule: commit means
 push to every remote unless they said local only.

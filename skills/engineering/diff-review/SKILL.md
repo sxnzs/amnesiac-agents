@@ -1,6 +1,6 @@
 ---
 name: diff-review
-description: Verification-artifact-first code review, concise PR summaries, session retrospectives, shipping/committing finished work, cross-session handoffs, and recommending one next step. Use when reviewing diffs or PRs, shipping/committing changes, writing a handoff or retro, or asking what is next. Not for fixing bugs (use debug) or planning new features (use design).
+description: Verification-artifact-first code review, concise PR summaries, session retrospectives, cross-session handoffs, and recommending one next step. Use when reviewing diffs or PRs, writing a handoff or retro, or asking what is next. Not for fixing bugs (use debug) or planning new features (use design).
 ---
 
 # Code Review & Session Lifecycle
@@ -9,7 +9,6 @@ Verify with artifacts first, review diffs along independent axes, and promote re
 
 ## Companion Workflows
 
-- **Commit and push finished work across touched repos**: read [ship.md](references/ship.md) when the user asks to commit, push, or ship.
 - **Cross-session handoffs, primary-source research capture, or human setup wizards**: read [handoff.md](references/handoff.md) when delegating external research, writing a handoff doc, or scripting manual credential/dashboard steps.
 - **Recommend one next step**: read [next.md](references/next.md) when asked what is next, which skill to run, or where work stands.
 
