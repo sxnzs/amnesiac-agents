@@ -56,6 +56,6 @@ once the deliverable is final and never continues unasked. A missing skill never
 blocks; do the work inline.
 
 - The user wants a decision made, not explained -> Call the Skill tool with "grill".
-- The topic is a fact to look up -> run **diff-review** (`diff-review/references/handoff.md`)
+- The topic is a fact to look up -> tell the user to run /handoff
 - The topic is this codebase -> read [explain-code.md](explain-code.md)
 - The learner is ready to build -> tell the user to run /spec-build

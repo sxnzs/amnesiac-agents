@@ -27,7 +27,7 @@ once the deliverable is final and never continues unasked. A missing skill never
 blocks; do the work inline.
 
 - A hunch, goal or unsettled outcome with no shared picture yet -> suggest **grill**
-- A decision waits on a fact outside the project -> suggest **diff-review** (`diff-review/references/handoff.md`)
+- A decision waits on a fact outside the project -> tell the user to run /handoff
 - The open question is how it looks, works on screen, or animates -> suggest **ui-design** (`visual-design.md` or `motion-design.md` as needed)
 - An agreed plan fits one session and is ready for TDD slices -> tell the user to run /spec-build
 - Repetitive multi-file code or multi-section Spanish/prose can be handed to a fast model -> suggest **prewalk**
@@ -38,7 +38,7 @@ blocks; do the work inline.
 - Work is reported done and its live evidence is unchecked -> suggest **verify-artifacts**
 - Verified work is waiting to be committed and pushed -> tell the user to run /ship
 - Verified work needs a PR summary or a retro -> suggest **diff-review**
-- Work must pass to another session or agent -> suggest **diff-review** (`diff-review/references/handoff.md`)
+- Work must pass to another session or agent -> tell the user to run /handoff
 - The text itself is the work -> suggest **writing**
 - The user wants to understand a concept through practice -> suggest **writing** (`writing/references/teach.md`)
 - Agent sessions keep stumbling in this repo or prose rules need tool enforcement -> suggest **bonsai** (`bonsai/references/agent-setup.md` for lightweight onboarding)

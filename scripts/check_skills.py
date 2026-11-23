@@ -27,7 +27,6 @@ RETIRED_SKILLS = (
     "agent-setup",
     "explain-code",
     "fold-subagent",
-    "handoff",
     "motion-design",
     "next",
     "notion-workspace",

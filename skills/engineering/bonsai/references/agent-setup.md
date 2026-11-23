@@ -55,7 +55,7 @@ once the deliverable is final and never continues unasked. A missing skill never
 blocks; do the work inline.
 
 - The instruction file's prose needs writing -> run **writing** (`writing/references/agent-facing.md`)
-- A tool or platform's behavior is unknown -> run **diff-review** (`diff-review/references/handoff.md`)
+- A tool or platform's behavior is unknown -> tell the user to run /handoff
 - A verification loop or hook is built -> Call the Skill tool with "verify-artifacts".
 - A required behavior needs building test-first -> tell the user to run /spec-build
 - The setup is done and needs a PR -> suggest **diff-review**

@@ -54,7 +54,7 @@ once the deliverable is final and never continues unasked. A missing skill never
 blocks; do the work inline.
 
 - The code misbehaves -> suggest **debug**
-- The answer lives outside the repo -> run **diff-review** (`diff-review/references/handoff.md`)
+- The answer lives outside the repo -> tell the user to run /handoff
 - The rationale decides an open choice -> Call the Skill tool with "grill".
 - A change is planned on what was explained -> tell the user to run /spec-build
 - The structure, not the understanding, is the problem -> suggest **design**
