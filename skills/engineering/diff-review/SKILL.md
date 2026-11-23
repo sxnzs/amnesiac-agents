@@ -1,15 +1,11 @@
 ---
 name: diff-review
-description: Verification-artifact-first code review, concise PR summaries, session retrospectives, and recommending one next step. Use when reviewing diffs or PRs, writing a retro, or asking what is next. Not for fixing bugs (use debug) or planning new features (use design).
+description: Verification-artifact-first code review, concise PR summaries, and session retrospectives. Use when reviewing diffs or PRs or writing a retro. Not for fixing bugs (use debug) or planning new features (use design).
 ---
 
 # Code Review & Session Lifecycle
 
 Verify with artifacts first, review diffs along independent axes, and promote repeated corrections downward into deterministic checks before adding prose.
-
-## Companion Workflows
-
-- **Recommend one next step**: read [next.md](references/next.md) when asked what is next, which skill to run, or where work stands.
 
 ## 1. Verification-Artifact-First Code Review
 

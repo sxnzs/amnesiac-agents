@@ -28,7 +28,6 @@ RETIRED_SKILLS = (
     "explain-code",
     "fold-subagent",
     "motion-design",
-    "next",
     "notion-workspace",
     "skill-hygiene",
     "teach",
