@@ -26,7 +26,6 @@ INLINE_CODE_RE = re.compile(r"`[^`]+`")
 RETIRED_SKILLS = (
     "motion-design",
     "notion-workspace",
-    "skill-hygiene",
     "terminal-look",
     "visual-design",
     "write-swift",

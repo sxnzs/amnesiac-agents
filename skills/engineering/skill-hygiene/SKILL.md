@@ -1,8 +1,11 @@
+---
+name: skill-hygiene
+description: Create, audit, deduplicate, or prune skills, tool descriptions, and system prompts. Use when writing or auditing SKILL.md files, trimming prompt bloat, or checking agent-facing prose.
+---
+
 # Skill hygiene
 
-Read when creating, auditing, deduplicating, or pruning skills, tool descriptions, or system prompts across Claude Code, Codex, OpenCode, and Pi.
-
-Skills are Layer 4 prose in the Inverse Trust Pyramid. Keep them lean and prune stale workarounds. **Whenever an agent gets corrected twice for the same mistake, promote the fix downward into a lint rule, test, or hook instead of adding prose.**
+Skills are Layer 4 prose in the Inverse Trust Pyramid. Keep them lean and prune stale workarounds. **Whenever an agent gets corrected twice for the same mistake, promote the fix downward into a lint rule, test, or hook instead of adding prose.** For writing style when editing skills, `AGENTS.md`, or prompts, read [agent-facing prose](references/agent-facing.md).
 
 ## Writing a new skill
 

@@ -37,6 +37,6 @@ When the request is to edit a draft, doc, README, or instruction file rather tha
 - Change only the requested text. Keep the author's voice, facts, and qualifications; leave code, data, metadata, and link targets intact. Never invent facts or citations; flag the gap instead.
 - Consult the [tells checklist](references/tells.md) when a draft sounds formulaic or the request is to remove AI-writing tells.
 - For Spanish prose, read [neutral Latin American Spanish](references/spanish-latam.md) for lexicon, English-calque replacements, and before/after examples.
-- For skills, `AGENTS.md`, or any text an agent will consume, read [agent-facing prose](references/agent-facing.md).
+- For skills, `AGENTS.md`, or any text an agent will consume, Call the Skill tool with "skill-hygiene".
 - Run `python3 ~/.agents/skills/writing/scripts/check_prose.py <file>` (`--lang es` for Spanish, `--strict` for zero warnings) and fix reported errors before returning.
 - Compare the result against the original for altered claims, lost qualifications, and voice drift before returning it.

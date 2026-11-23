@@ -1,15 +1,11 @@
 ---
 name: agent-architecture
-description: Design, review, or simplify an AI agent or harness, and audit or prune skills, tool descriptions, and system prompts. Use when deciding whether to keep subagents or pipelines, writing or auditing SKILL.md files, or diagnosing why an agent is slow or bloated.
+description: Design, review, or simplify an AI agent or harness. Use when deciding whether to keep subagents or pipelines, or diagnosing why an agent is slow or bloated.
 ---
 
 # Agent architecture
 
 Default design: one model, one context window, an open tool loop, and context loaded only when needed. Every extra agent, router, or pipeline stage must earn its place with an eval result.
-
-## Companion Workflows
-
-- **Create, audit, deduplicate, or prune skills and prompts**: read [skill-hygiene.md](references/skill-hygiene.md).
 
 ## Inverse Trust Pyramid & Garden discipline
 

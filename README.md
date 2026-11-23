@@ -33,7 +33,8 @@ After install: open Codex once and approve the hook in `/hooks`. Restart any run
 
 ## Skills included
 
-* `agent-architecture`: design, review, or simplify an agent or harness, and audit or prune skills and prompts (`references/skill-hygiene.md`).
+* `agent-architecture`: design, review, or simplify an agent or harness.
+* `skill-hygiene`: create, audit, deduplicate, or prune skills, tool descriptions, and system prompts.
 * `fold-subagent`: fold an unnecessary subagent, router, or specialist into skills and tools in the main loop.
 * `ambition-amplifier`: explicit-only (`/ambition-amplifier`) lens to push a task higher on Altitude, Depth, and Range with real tools and an outside judge.
 * `bonsai`: whole-repo refactor in five gated phases so boundaries, bans, and verification are enforced by tools instead of prose.
