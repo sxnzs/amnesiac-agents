@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Agent Kit installer. One source of truth, linked into Claude Code, Codex, OpenCode and Pi.
+# Agent Kit installer. One source of truth, linked into Claude Code, Codex, OpenCode, Pi and Gemini/Antigravity.
 #
 #   ./install.sh                 install for every host found on this machine
-#   ./install.sh --all           install for all four hosts even if not found
-#   ./install.sh --only claude,pi
+#   ./install.sh --all           install for all five hosts even if not found
+#   ./install.sh --only=claude,pi,gemini
 #   ./install.sh --dry-run       show what would change
 #   ./install.sh --uninstall     remove links and merged config entries
 #
@@ -21,7 +21,7 @@ for arg in "$@"; do
     --uninstall) UNINSTALL=1 ;;
     --all) FORCE_ALL=1 ;;
     --only=*) ONLY="${arg#--only=}" ;;
-    --only) echo "use --only=claude,codex,opencode,pi"; exit 2 ;;
+    --only) echo "use --only=claude,codex,opencode,pi,gemini"; exit 2 ;;
     -h|--help) sed -n '2,13p' "$0"; exit 0 ;;
     *) echo "unknown option: $arg"; exit 2 ;;
   esac
@@ -56,9 +56,9 @@ link() {  # link <source in kit> <destination>
   ln -s "$src" "$dst"; say "  linked    $dst"
 }
 
-unlink_kit() {  # remove dst only if it is a symlink into the kit, restore newest backup
+unlink_kit() {  # remove dst only if it is a symlink into the kit (or ~/.agents/skills), restore newest backup
   local dst="$1" bak
-  if [ -L "$dst" ] && [[ "$(readlink "$dst")" == "$KIT"* ]]; then
+  if [ -L "$dst" ] && { [[ "$(readlink "$dst")" == "$KIT"* ]] || [ "$(readlink "$dst")" = "$HOME/.agents/skills" ]; }; then
     run rm "$dst"; say "  removed   $dst"
     bak="$(ls -1d "$dst".bak.[0-9]* 2>/dev/null | sort | tail -n 1 || true)"
     if [ -n "$bak" ]; then run mv "$bak" "$dst"; say "  restored  $dst"; fi
@@ -173,6 +173,13 @@ if want pi pi "$HOME/.pi"; then
   place "$KIT/AGENTS.md"                                "$P/AGENTS.md"
   place "$KIT/adapters/pi/extensions/agent-kit-guard.ts" "$P/extensions/agent-kit-guard.ts"
   place "$KIT/adapters/pi/prompts/verify.md"            "$P/prompts/verify.md"
+fi
+
+# ---------------------------------------------------------------- Gemini / Antigravity
+if want gemini agy "$HOME/.gemini"; then
+  say "Gemini / Antigravity"
+  G="$HOME/.gemini/config"
+  place "$HOME/.agents/skills" "$G/skills"
 fi
 
 # ---------------------------------------------------------------- check
