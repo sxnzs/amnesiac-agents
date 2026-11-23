@@ -20,7 +20,11 @@ SLUG_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 MULTI_SENTENCE_RE = re.compile(r"[.!?]\s+[A-Z]")
 MD_LINK_RE = re.compile(r"!?\[[^\]]*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
 FENCE_RE = re.compile(r"^\s*(`{3,}|~{3,})")
-INLINE_CODE_RE = re.compile(r"`[^`]+`")
+INLINE_CODE_RE = re.compile(r"`([^`]+)`")
+SKILL_CALL_RE = re.compile(r'Call the Skill tool with "([^"]+)"')
+TELL_USER_RUN_RE = re.compile(r"tell the user to run\s+`?/([a-z0-9-]+)`?", re.IGNORECASE)
+HOME_SKILL_PATH_RE = re.compile(r"~/\.(?:agents|claude)/skills/([a-z0-9-]+)(?:/|$|\s)")
+REL_SKILL_SUBDIR_RE = re.compile(r"(?<![a-z0-9_/-])([a-z0-9-]+)/(?:references|scripts|assets)/")
 
 # Skills retired or absorbed into references/ during the 26->10 consolidation.
 RETIRED_SKILLS = (
@@ -112,8 +116,14 @@ def parse_frontmatter(text: str) -> tuple[dict[str, str] | None, int]:
     return data, len(lines) - end_idx - 1
 
 
-def check_links(md_path: Path, errors: list[str], linked_targets: set[Path] | None = None) -> None:
+def check_links(
+    md_path: Path,
+    skill_dir: Path,
+    errors: list[str],
+    linked_targets: set[Path] | None = None,
+) -> None:
     text = md_path.read_text(encoding="utf-8")
+    skill_root = skill_dir.resolve()
     for line_no, line in strip_fenced_blocks(text):
         for match in MD_LINK_RE.finditer(line):
             raw_target = match.group(1)
@@ -123,10 +133,53 @@ def check_links(md_path: Path, errors: list[str], linked_targets: set[Path] | No
             if not target_part:
                 continue
             resolved = (md_path.parent / target_part).resolve()
-            if not resolved.exists():
+            if not resolved.is_relative_to(skill_root):
+                errors.append(f"{md_path}:{line_no}: link leaves skill folder -> {raw_target}")
+            elif not resolved.exists():
                 errors.append(f"{md_path}:{line_no}: broken link -> {raw_target}")
             elif linked_targets is not None:
                 linked_targets.add(resolved)
+
+
+def check_cross_skill_refs(
+    md_path: Path,
+    skill_dir: Path,
+    skill_kinds: dict[str, bool],
+    errors: list[str],
+) -> None:
+    text = md_path.read_text(encoding="utf-8")
+    own_name = skill_dir.name
+    skill_root = skill_dir.resolve()
+    for line_no, line in strip_fenced_blocks(text):
+        for code_match in INLINE_CODE_RE.finditer(line):
+            code = code_match.group(1)
+            for m in HOME_SKILL_PATH_RE.finditer(code):
+                target = m.group(1)
+                if target != own_name:
+                    errors.append(f"{md_path}:{line_no}: backticked path points into another skill {target!r}")
+            for m in REL_SKILL_SUBDIR_RE.finditer(code):
+                target = m.group(1)
+                if target != own_name and target in skill_kinds:
+                    errors.append(f"{md_path}:{line_no}: backticked path points into another skill {target!r}")
+            if "../" in code and not code.startswith(("http://", "https://")):
+                token = code.split()[0]
+                if token.startswith("../"):
+                    resolved = (md_path.parent / token).resolve()
+                    if not resolved.is_relative_to(skill_root):
+                        errors.append(f"{md_path}:{line_no}: backticked path leaves skill folder -> {token}")
+
+        cleaned = INLINE_CODE_RE.sub("", line)
+        for m in SKILL_CALL_RE.finditer(cleaned):
+            target = m.group(1)
+            if target not in skill_kinds:
+                errors.append(f"{md_path}:{line_no}: Skill tool call targets unknown skill {target!r}")
+            elif skill_kinds[target]:
+                errors.append(f"{md_path}:{line_no}: Skill tool call targets user-invoked skill {target!r}")
+
+        for m in TELL_USER_RUN_RE.finditer(line):
+            target = m.group(1)
+            if target not in skill_kinds:
+                errors.append(f"{md_path}:{line_no}: 'tell the user to run /{target}' names unknown skill {target!r}")
 
 
 def check_ghost_skills(md_path: Path, errors: list[str]) -> None:
@@ -179,6 +232,13 @@ def validate_skills(skills_dir: Path, check_symlinks: Path | None) -> list[str]:
     for stray in skills_dir.rglob("*"):
         if stray.name in ("__pycache__", ".DS_Store", ".ruff_cache"):
             errors.append(f"stray artifact in skills tree: {stray}")
+
+    skill_kinds: dict[str, bool] = {}
+    for _bucket, skill_dir in discovered:
+        skill_md = skill_dir / "SKILL.md"
+        if skill_md.is_file():
+            fm, _ = parse_frontmatter(skill_md.read_text(encoding="utf-8"))
+            skill_kinds[skill_dir.name] = bool(fm and fm.get("disable-model-invocation") == "true")
 
     for _bucket, skill_dir in discovered:
         skill_md = skill_dir / "SKILL.md"
@@ -269,9 +329,10 @@ def validate_skills(skills_dir: Path, check_symlinks: Path | None) -> list[str]:
         ref_md_files: list[Path] = []
         for md_file in sorted(skill_dir.rglob("*.md")):
             targets: set[Path] = set()
-            check_links(md_file, errors, targets)
+            check_links(md_file, skill_dir, errors, targets)
             adjacency[md_file.resolve()] = targets
             check_ghost_skills(md_file, errors)
+            check_cross_skill_refs(md_file, skill_dir, skill_kinds, errors)
             if "references" in md_file.relative_to(skill_dir).parts:
                 ref_md_files.append(md_file)
                 ref_fm, _ = parse_frontmatter(md_file.read_text(encoding="utf-8"))

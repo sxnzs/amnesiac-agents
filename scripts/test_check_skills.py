@@ -232,6 +232,41 @@ class CheckSkillsTests(unittest.TestCase):
             self.assertIn("model-invoked skill must not set policy.allow_implicit_invocation: false", errors[0])
             self.assertIn("user-invoked skill must set policy.allow_implicit_invocation: false", errors[1])
 
+    def test_cross_skill_links_and_calls_validated(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            skills_dir = Path(tmp) / "skills"
+            _write_valid_skill(skills_dir, name="model-target", user_invoked=False)
+            _write_valid_skill(skills_dir, name="user-target", user_invoked=True)
+            caller = _write_valid_skill(skills_dir, name="caller-skill", user_invoked=False)
+            (caller / "SKILL.md").write_text(
+                "---\nname: caller-skill\ndescription: Caller. Use when testing.\n---\n\n"
+                "# Caller\n\n"
+                "See [guide](references/guide.md).\n"
+                'Call the Skill tool with "model-target".\n'
+                "Otherwise tell the user to run /user-target.\n",
+                encoding="utf-8",
+            )
+            self.assertEqual(validate_skills(skills_dir, None), [])
+
+            (caller / "SKILL.md").write_text(
+                "---\nname: caller-skill\ndescription: Caller. Use when testing.\n---\n\n"
+                "# Caller\n\n"
+                "See [guide](references/guide.md) and [leak](../model-target/SKILL.md).\n"
+                "Do not read `model-target/references/guide.md` or `~/.agents/skills/model-target/SKILL.md`.\n"
+                'Call the Skill tool with "user-target".\n'
+                'Call the Skill tool with "ghost-skill".\n'
+                "Otherwise tell the user to run /missing-cmd.\n",
+                encoding="utf-8",
+            )
+            errors = validate_skills(skills_dir, None)
+            self.assertEqual(len(errors), 6, errors)
+            self.assertIn("link leaves skill folder", errors[0])
+            self.assertIn("backticked path points into another skill 'model-target'", errors[1])
+            self.assertIn("backticked path points into another skill 'model-target'", errors[2])
+            self.assertIn("Skill tool call targets user-invoked skill 'user-target'", errors[3])
+            self.assertIn("Skill tool call targets unknown skill 'ghost-skill'", errors[4])
+            self.assertIn("'tell the user to run /missing-cmd' names unknown skill", errors[5])
+
 
 if __name__ == "__main__":
     unittest.main()

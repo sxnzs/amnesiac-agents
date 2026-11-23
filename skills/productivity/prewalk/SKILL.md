@@ -29,13 +29,11 @@ Prime a fast model with one landed example and one deterministic check instead o
 
 ### For prose or Spanish
 
-1. Load the `writing` skill references needed for the target language:
-   - `writing/references/tells.md` for human-facing prose without AI templates.
-   - `writing/references/spanish-latam.md` for neutral Latin American Spanish (*tú*, no English calques or Spain-only lexicon).
+1. Call the Skill tool with "writing". Pass its AI-tells and neutral Latin American Spanish reference files to the walker as needed for the target language.
 2. Write and lock the **first section or opening beat** so the exact cadence, clause length, vocabulary, and term names are visible on disk.
 3. Run the deterministic prose check on the exemplar so the baseline is clean:
    - Repo linter when present (for example `canal lint-narration` in `canal-ia`), or
-   - `python3 ~/.agents/skills/writing/scripts/check_prose.py <file>`.
+   - The prose check command that `writing` names.
 4. Hand off the exemplar path, fixed glossary of technical terms, remaining section outline, and exact lint command.
 
 ## 3. Walker step (fast model, e.g. DeepSeek V4.1 Flash 1017)
