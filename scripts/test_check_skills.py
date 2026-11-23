@@ -3,11 +3,16 @@
 
 from __future__ import annotations
 
+import io
+import sys
 import tempfile
 import unittest
+from contextlib import redirect_stderr
 from pathlib import Path
 
-from check_skills import validate_skills
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from check_skills import main, validate_skills  # noqa: E402
 
 
 def _write_valid_skill(root: Path, name: str = "demo-skill") -> Path:
@@ -20,7 +25,7 @@ def _write_valid_skill(root: Path, name: str = "demo-skill") -> Path:
     )
     (skill / "references" / "guide.md").write_text("# Guide\n\nDetails.\n", encoding="utf-8")
     (skill / "evals.md").write_text(
-        "# Evals\n\n## Must trigger\n- a\n\n## Must not trigger\n- b\n\n## Edge\n- c\n",
+        "# Evals\n\nMust trigger:\n- a\n\nMust not trigger:\n- b\n\nEdge:\n- c\n",
         encoding="utf-8",
     )
     return skill
@@ -33,30 +38,62 @@ class CheckSkillsTests(unittest.TestCase):
             _write_valid_skill(skills_dir)
             self.assertEqual(validate_skills(skills_dir, None), [])
 
-    def test_extra_frontmatter_key_rejected(self) -> None:
+    def test_missing_skills_dir_exits_cleanly(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            missing = Path(tmp) / "does-not-exist"
+            buf = io.StringIO()
+            with redirect_stderr(buf):
+                rc = main(["--skills-dir", str(missing)])
+            self.assertEqual(rc, 1)
+            self.assertIn("skills directory not found", buf.getvalue())
+
+    def test_frontmatter_and_length_limits(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             skills_dir = Path(tmp) / "skills"
-            skill = _write_valid_skill(skills_dir)
+            skill = _write_valid_skill(skills_dir, name="Bad_Slug")
+            long_desc = "x" * 1025
+            long_body = "\n".join(["line"] * 500)
             (skill / "SKILL.md").write_text(
-                "---\nname: demo-skill\ndescription: Demo.\nversion: 1\n---\n\n# Demo\n",
+                f"---\nname: Bad_Slug\ndescription: {long_desc}\nextra: 1\n---\n{long_body}\n",
                 encoding="utf-8",
             )
             errors = validate_skills(skills_dir, None)
-            self.assertTrue(any("frontmatter keys" in e for e in errors), errors)
+            self.assertEqual(len(errors), 5, errors)
+            self.assertIn("frontmatter keys", errors[0])
+            self.assertIn("invalid skill slug", errors[1])
+            self.assertIn("description exceeds 1024 chars", errors[2])
+            self.assertIn("limit < 500", errors[3])
+            self.assertIn("unreachable markdown file", errors[4])
 
-    def test_broken_link_and_orphan_reference_detected(self) -> None:
+    def test_orphan_cycle_detected_by_reachability(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             skills_dir = Path(tmp) / "skills"
             skill = _write_valid_skill(skills_dir)
-            (skill / "references" / "orphan.md").write_text("# Orphan\n", encoding="utf-8")
+            (skill / "references" / "a.md").write_text("# A\nSee [b](b.md).\n", encoding="utf-8")
+            (skill / "references" / "b.md").write_text("# B\nSee [a](a.md).\n", encoding="utf-8")
+            errors = validate_skills(skills_dir, None)
+            self.assertEqual(
+                errors,
+                [
+                    f"{skill / 'references' / 'a.md'}: unreachable markdown file under references/",
+                    f"{skill / 'references' / 'b.md'}: unreachable markdown file under references/",
+                ],
+            )
+
+    def test_broken_link_detected(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            skills_dir = Path(tmp) / "skills"
+            skill = _write_valid_skill(skills_dir)
             (skill / "SKILL.md").write_text(
                 "---\nname: demo-skill\ndescription: Demo.\n---\n\n"
                 "See [missing](references/missing.md) and [guide](references/guide.md).\n",
                 encoding="utf-8",
             )
             errors = validate_skills(skills_dir, None)
-            self.assertTrue(any("broken link" in e for e in errors), errors)
-            self.assertTrue(any("unreferenced markdown file" in e for e in errors), errors)
+            self.assertEqual(
+                errors,
+                [f"{skill / 'SKILL.md'}:6: broken link -> references/missing.md"],
+            )
 
     def test_stale_reference_frontmatter_rejected(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -67,38 +104,67 @@ class CheckSkillsTests(unittest.TestCase):
                 encoding="utf-8",
             )
             errors = validate_skills(skills_dir, None)
-            self.assertTrue(any("should not carry skill YAML frontmatter" in e for e in errors), errors)
+            self.assertEqual(
+                errors,
+                [f"{skill / 'references' / 'guide.md'}: reference file should not carry skill YAML frontmatter"],
+            )
 
-    def test_ghost_skill_detected_and_ordinary_english_allowed(self) -> None:
+    def test_ghost_skill_fenced_and_inline_code_skipped(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             skills_dir = Path(tmp) / "skills"
             skill = _write_valid_skill(skills_dir)
             (skill / "references" / "guide.md").write_text(
-                "# Guide\n\nRun next step, then use spec-build.\n",
+                "# Guide\n\n"
+                "Run next step.\n"
+                "Inline `use spec-build` is ignored.\n"
+                "```\nuse spec-build\n```\n"
+                "Prose use spec-build is flagged.\n",
                 encoding="utf-8",
             )
             errors = validate_skills(skills_dir, None)
-            self.assertEqual(len(errors), 1, errors)
-            self.assertIn("spec-build", errors[0])
+            self.assertEqual(
+                errors,
+                [f"{skill / 'references' / 'guide.md'}:8: stale standalone skill reference 'use spec-build'"],
+            )
 
-    def test_missing_evals_section_detected(self) -> None:
+    def test_evals_requires_section_headings_not_substrings(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             skills_dir = Path(tmp) / "skills"
             skill = _write_valid_skill(skills_dir)
-            (skill / "evals.md").write_text("# Evals\n\n## Must trigger\n- a\n", encoding="utf-8")
+            (skill / "evals.md").write_text(
+                "# Evals\n\nThis prose mentions Must trigger, Must not trigger, and Edge inline.\n",
+                encoding="utf-8",
+            )
             errors = validate_skills(skills_dir, None)
-            self.assertTrue(any("Must not trigger" in e for e in errors), errors)
+            self.assertEqual(
+                errors,
+                [
+                    f"{skill / 'evals.md'}: missing 'Must trigger' section",
+                    f"{skill / 'evals.md'}: missing 'Must not trigger' section",
+                    f"{skill / 'evals.md'}: missing 'Edge' section",
+                ],
+            )
 
-    def test_symlink_check_catches_missing_and_broken(self) -> None:
+    def test_symlink_check_missing_mismatch_and_broken(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             skills_dir = Path(tmp) / "skills"
             links_dir = Path(tmp) / "links"
             links_dir.mkdir()
-            _write_valid_skill(skills_dir)
+            other_dir = Path(tmp) / "other"
+            other_dir.mkdir()
+            _write_valid_skill(skills_dir, name="skill-a")
+            _write_valid_skill(skills_dir, name="skill-b")
+            (links_dir / "skill-a").symlink_to(other_dir)
             (links_dir / "dangling").symlink_to(Path(tmp) / "does-not-exist")
             errors = validate_skills(skills_dir, links_dir)
-            self.assertTrue(any("missing link" in e for e in errors), errors)
-            self.assertTrue(any("broken symlink" in e for e in errors), errors)
+            self.assertEqual(
+                errors,
+                [
+                    f"link mismatch: {links_dir / 'skill-a'} -> {other_dir.resolve()} (expected {(skills_dir / 'skill-a').resolve()})",
+                    f"missing link in {links_dir}: skill-b",
+                    f"broken symlink in {links_dir}: {links_dir / 'dangling'}",
+                ],
+            )
 
 
 if __name__ == "__main__":

@@ -16,6 +16,7 @@ from pathlib import Path
 SLUG_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 MD_LINK_RE = re.compile(r"!?\[[^\]]*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
 FENCE_RE = re.compile(r"^\s*(`{3,}|~{3,})")
+INLINE_CODE_RE = re.compile(r"`[^`]+`")
 
 # Skills retired or absorbed into references/ during the 26->10 consolidation.
 RETIRED_SKILLS = (
@@ -106,7 +107,8 @@ def check_links(md_path: Path, errors: list[str], linked_targets: set[Path] | No
 def check_ghost_skills(md_path: Path, errors: list[str]) -> None:
     text = md_path.read_text(encoding="utf-8")
     for line_no, line in strip_fenced_blocks(text):
-        for match in GHOST_SKILL_RE.finditer(line):
+        cleaned = INLINE_CODE_RE.sub("", line)
+        for match in GHOST_SKILL_RE.finditer(cleaned):
             token = match.group(1) or match.group(2)
             # Allow prose mentioning "run next" or "use next" in ordinary English,
             # only flag bold **next** or retired multi-word/distinct skill names.
@@ -167,13 +169,16 @@ def validate_skills(skills_dir: Path, check_symlinks: Path | None) -> list[str]:
         else:
             evals_text = evals_md.read_text(encoding="utf-8")
             for heading in ("Must trigger", "Must not trigger", "Edge"):
-                if heading not in evals_text:
+                pattern = re.compile(rf"^(?:#+\s+)?{re.escape(heading)}:?\s*$", re.MULTILINE)
+                if not pattern.search(evals_text):
                     errors.append(f"{evals_md}: missing {heading!r} section")
 
-        linked_targets: set[Path] = set()
+        adjacency: dict[Path, set[Path]] = {}
         ref_md_files: list[Path] = []
         for md_file in sorted(skill_dir.rglob("*.md")):
-            check_links(md_file, errors, linked_targets)
+            targets: set[Path] = set()
+            check_links(md_file, errors, targets)
+            adjacency[md_file.resolve()] = targets
             check_ghost_skills(md_file, errors)
             if "references" in md_file.relative_to(skill_dir).parts:
                 ref_md_files.append(md_file)
@@ -181,9 +186,20 @@ def validate_skills(skills_dir: Path, check_symlinks: Path | None) -> list[str]:
                 if ref_fm is not None:
                     errors.append(f"{md_file}: reference file should not carry skill YAML frontmatter")
 
+        reachable: set[Path] = set()
+        queue: list[Path] = [skill_md.resolve()]
+        while queue:
+            current = queue.pop()
+            if current in reachable:
+                continue
+            reachable.add(current)
+            for nxt in adjacency.get(current, ()):
+                if nxt not in reachable:
+                    queue.append(nxt)
+
         for ref_md in ref_md_files:
-            if ref_md.resolve() not in linked_targets:
-                errors.append(f"{ref_md}: unreferenced markdown file under references/")
+            if ref_md.resolve() not in reachable:
+                errors.append(f"{ref_md}: unreachable markdown file under references/")
 
     if check_symlinks is not None:
         if not check_symlinks.is_dir():
@@ -220,8 +236,10 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     errors = validate_skills(args.skills_dir, args.check_links)
-    skill_count = sum(
-        1 for p in args.skills_dir.iterdir() if p.is_dir() and not p.name.startswith(".")
+    skill_count = (
+        sum(1 for p in args.skills_dir.iterdir() if p.is_dir() and not p.name.startswith("."))
+        if args.skills_dir.is_dir()
+        else 0
     )
     if errors:
         for err in errors:

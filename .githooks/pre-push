@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Enforce ./scripts/verify before pushing.
+set -euo pipefail
+
+ROOT="$(git rev-parse --show-toplevel)"
+exec "$ROOT/scripts/verify"
