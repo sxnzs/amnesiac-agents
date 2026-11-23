@@ -262,7 +262,7 @@ class CheckSkillsTests(unittest.TestCase):
                 "# Caller\n\n"
                 "See [guide](references/guide.md).\n"
                 'Call the Skill tool with "model-target".\n'
-                "Otherwise tell the user to run /user-target.\n",
+                "Otherwise tell the user to run the user-target skill.\n",
                 encoding="utf-8",
             )
             self.assertEqual(validate_skills(skills_dir, None), [])
@@ -274,17 +274,19 @@ class CheckSkillsTests(unittest.TestCase):
                 "Do not read `model-target/references/guide.md` or `~/.agents/skills/model-target/SKILL.md`.\n"
                 'Call the Skill tool with "user-target".\n'
                 'Call the Skill tool with "ghost-skill".\n'
-                "Otherwise tell the user to run /missing-cmd.\n",
+                "Otherwise tell the user to run the missing-cmd skill.\n"
+                "Or tell the user to run /user-target.\n",
                 encoding="utf-8",
             )
             errors = validate_skills(skills_dir, None)
-            self.assertEqual(len(errors), 6, errors)
+            self.assertEqual(len(errors), 7, errors)
             self.assertIn("link leaves skill folder", errors[0])
             self.assertIn("backticked path points into another skill 'model-target'", errors[1])
             self.assertIn("backticked path points into another skill 'model-target'", errors[2])
             self.assertIn("Skill tool call targets user-invoked skill 'user-target'", errors[3])
             self.assertIn("Skill tool call targets unknown skill 'ghost-skill'", errors[4])
-            self.assertIn("'tell the user to run /missing-cmd' names unknown skill", errors[5])
+            self.assertIn("'tell the user to run the missing-cmd skill' names unknown skill", errors[5])
+            self.assertIn("use host-neutral 'tell the user to run the user-target skill'", errors[6])
 
     def test_bucket_readme_and_ask_kit_listing_enforced(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -293,14 +295,14 @@ class CheckSkillsTests(unittest.TestCase):
             _write_valid_skill(skills_dir, name="unlisted-skill", bucket="engineering", user_invoked=False, list_in_readme=False)
             ask_kit = _write_valid_skill(skills_dir, name="ask-kit", bucket="productivity", user_invoked=True)
             (ask_kit / "SKILL.md").write_text(
-                "---\nname: ask-kit\ndescription: Route to user-invoked skills.\ndisable-model-invocation: true\n---\n\n"
-                "# Ask Kit\n\nSee [guide](references/guide.md).\n- `/ask-kit`: router.\n",
+                "---\nname: ask-kit\ndescription: Route to skills.\ndisable-model-invocation: true\n---\n\n"
+                "# Ask Kit\n\nSee [guide](references/guide.md).\n- `unlisted-skill`: model skill.\n",
                 encoding="utf-8",
             )
             errors = validate_skills(skills_dir, None)
             self.assertEqual(len(errors), 2, errors)
             self.assertIn("skill 'unlisted-skill' missing under 'Model-invoked'", errors[0])
-            self.assertIn("user-invoked skill '/listed-user' not listed in ask-kit", errors[1])
+            self.assertIn("user-invoked skill '`listed-user`' not listed in ask-kit", errors[1])
 
 
 if __name__ == "__main__":

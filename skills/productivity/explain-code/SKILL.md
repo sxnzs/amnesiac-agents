@@ -53,13 +53,12 @@ Do not invent a rationale; "no recorded reason" is a valid answer.
 
 **run** continues into that skill or reference with this context unless the request stops
 short of it, then it is only suggested. **suggest** names it in one closing line
-once the deliverable is final and never continues unasked. A missing skill never
-blocks; do the work inline.
+once the deliverable is final and never continues unasked.
 
 - The code misbehaves -> suggest **debug**
-- The answer lives outside the repo -> tell the user to run /handoff
+- The answer lives outside the repo -> tell the user to run the handoff skill
 - The rationale decides an open choice -> Call the Skill tool with "grill".
-- A change is planned on what was explained -> tell the user to run /spec-build
+- A change is planned on what was explained -> tell the user to run the spec-build skill
 - The structure, not the understanding, is the problem -> suggest **design**
-- The reader must learn it, not just read it -> tell the user to run /teach
+- The reader must learn it, not just read it -> tell the user to run the teach skill
 - The explanation should be kept as documentation -> Call the Skill tool with "writing".

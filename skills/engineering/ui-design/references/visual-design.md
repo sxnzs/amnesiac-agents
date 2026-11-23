@@ -67,4 +67,4 @@ blocks; do the work inline.
 - The outcome is unsettled -> Call the Skill tool with "grill".
 - Flow or interaction behavior is the question -> follow [SKILL.md](../SKILL.md)
 - Timing, gestures or interruption need investigation -> read [motion-design.md](motion-design.md)
-- The direction is settled and ready to build -> tell the user to run /spec-build
+- The direction is settled and ready to build -> tell the user to run the spec-build skill

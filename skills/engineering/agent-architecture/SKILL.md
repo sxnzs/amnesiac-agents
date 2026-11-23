@@ -56,5 +56,5 @@ Split by context boundary (independent research, clean interfaces, black-box ver
 ## How to run a review
 
 1. Inventory every prompt, agent, skill, tool, hook, and check with owner and traffic; map each to a primitive and trust layer.
-2. Flag subagents failing the three conditions (tell the user to run /fold-subagent); move enforceable rules down from Layer 4 prose to Layers 1 to 3.
+2. Flag subagents failing the three conditions (tell the user to run the fold-subagent skill); move enforceable rules down from Layer 4 prose to Layers 1 to 3.
 3. Report as a table (item, current primitive/layer, target, reason, risk), then the first single change and check to judge it. Measure, change one thing, keep what holds up.

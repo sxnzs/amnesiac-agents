@@ -22,7 +22,8 @@ MD_LINK_RE = re.compile(r"!?\[[^\]]*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
 FENCE_RE = re.compile(r"^\s*(`{3,}|~{3,})")
 INLINE_CODE_RE = re.compile(r"`([^`]+)`")
 SKILL_CALL_RE = re.compile(r'Call the Skill tool with "([^"]+)"')
-TELL_USER_RUN_RE = re.compile(r"tell the user to run\s+`?/([a-z0-9-]+)`?", re.IGNORECASE)
+TELL_USER_RUN_RE = re.compile(r"tell the user to run\s+the\s+`?([a-z0-9-]+)`?\s+skill", re.IGNORECASE)
+TELL_USER_SLASH_RE = re.compile(r"tell the user to run\s+`?/([a-z0-9-]+)`?", re.IGNORECASE)
 HOME_SKILL_PATH_RE = re.compile(r"~/\.(?:agents|claude)/skills/([a-z0-9-]+)(?:/|$|\s)")
 REL_SKILL_SUBDIR_RE = re.compile(r"(?<![a-z0-9_/-])([a-z0-9-]+)/(?:references|scripts|assets)/")
 
@@ -179,7 +180,15 @@ def check_cross_skill_refs(
         for m in TELL_USER_RUN_RE.finditer(line):
             target = m.group(1)
             if target not in skill_kinds:
-                errors.append(f"{md_path}:{line_no}: 'tell the user to run /{target}' names unknown skill {target!r}")
+                errors.append(
+                    f"{md_path}:{line_no}: 'tell the user to run the {target} skill' names unknown skill {target!r}"
+                )
+
+        for m in TELL_USER_SLASH_RE.finditer(line):
+            target = m.group(1)
+            errors.append(
+                f"{md_path}:{line_no}: use host-neutral 'tell the user to run the {target} skill' instead of '/{target}'"
+            )
 
 
 def check_bucket_readmes_and_router(
@@ -237,8 +246,11 @@ def check_bucket_readmes_and_router(
         if SKILL_CALL_RE.search(ask_text):
             errors.append(f"{ask_kit_md}: router must name skills and never call the Skill tool")
         for name, is_user in sorted(skill_kinds.items()):
-            if is_user and not re.search(rf"/{re.escape(name)}(?![a-z0-9-])", ask_text):
-                errors.append(f"{ask_kit_md}: user-invoked skill '/{name}' not listed in ask-kit")
+            if name == "ask-kit":
+                continue
+            if not re.search(rf"`{re.escape(name)}`", ask_text):
+                kind_label = "user-invoked" if is_user else "model-invoked"
+                errors.append(f"{ask_kit_md}: {kind_label} skill '`{name}`' not listed in ask-kit")
 
 
 def check_ghost_skills(md_path: Path, errors: list[str]) -> None:

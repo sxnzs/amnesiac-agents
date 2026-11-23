@@ -55,11 +55,10 @@ pushing or enabling a workflow.
 
 **run** continues into that skill with this context unless the request stops
 short of it, then it is only suggested. **suggest** names it in one closing line
-once the deliverable is final and never continues unasked. A missing skill never
-blocks; do the work inline.
+once the deliverable is final and never continues unasked.
 
 - The instruction file's prose needs writing -> Call the Skill tool with "writing".
-- A tool or platform's behavior is unknown -> tell the user to run /handoff
+- A tool or platform's behavior is unknown -> tell the user to run the handoff skill
 - A verification loop or hook is built -> Call the Skill tool with "verify-artifacts".
-- A required behavior needs building test-first -> tell the user to run /spec-build
+- A required behavior needs building test-first -> tell the user to run the spec-build skill
 - The setup is done and needs a PR -> suggest **diff-review**

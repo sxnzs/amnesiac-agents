@@ -71,4 +71,4 @@ blocks; do the work inline.
 - The outcome or audience is unsettled -> Call the Skill tool with "grill".
 - Identity or aesthetic character is the question -> read [visual-design.md](references/visual-design.md)
 - Motion or gesture needs its own investigation -> read [motion-design.md](references/motion-design.md)
-- The design is settled and ready to build -> tell the user to run /spec-build
+- The design is settled and ready to build -> tell the user to run the spec-build skill
