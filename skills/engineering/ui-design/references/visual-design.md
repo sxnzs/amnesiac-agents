@@ -17,7 +17,7 @@ that informed the choice. A presentation awaiting selection remains pending.
 - Inspect existing tokens, components, brand references and the surrounding
   surface. Reuse the user's chosen direction and project language. If the
   audience or desired outcome is unsettled, run the grill workflow in **design**
-  (`design/references/grill.md`) before choosing an identity for them.
+  (Call the Skill tool with "grill".) before choosing an identity for them.
 - Compare distinct directions on a named axis when the look is open.
   Typography, density, contrast or material may change the character; palette
   swaps alone may not. Size the experiment to the question, and do not force
@@ -64,7 +64,7 @@ short of it, then it is only suggested. **suggest** names it in one closing line
 once the deliverable is final and never continues unasked. A missing skill never
 blocks; do the work inline.
 
-- The outcome is unsettled -> run **design** (`design/references/grill.md`)
+- The outcome is unsettled -> Call the Skill tool with "grill".
 - Flow or interaction behavior is the question -> follow [SKILL.md](../SKILL.md)
 - Timing, gestures or interruption need investigation -> read [motion-design.md](motion-design.md)
 - The direction is settled and ready to build -> suggest **design** (`design/references/spec-build.md`)

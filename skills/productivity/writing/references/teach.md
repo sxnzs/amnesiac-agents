@@ -55,7 +55,7 @@ short of it, then it is only suggested. **suggest** names it in one closing line
 once the deliverable is final and never continues unasked. A missing skill never
 blocks; do the work inline.
 
-- The user wants a decision made, not explained -> run **design** (`design/references/grill.md`)
+- The user wants a decision made, not explained -> Call the Skill tool with "grill".
 - The topic is a fact to look up -> run **diff-review** (`diff-review/references/handoff.md`)
 - The topic is this codebase -> read [explain-code.md](explain-code.md)
 - The learner is ready to build -> suggest **design** (`design/references/spec-build.md`)

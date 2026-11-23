@@ -24,7 +24,7 @@ trade-offs, reconstructable prototypes and any unresolved choice.
 
 - Establish the task, frequency and constraints from available evidence. Reuse
   current components and conventions. If the audience or desired outcome is
-  unresolved, run the grill workflow in **design** (`design/references/grill.md`)
+  unresolved, Call the Skill tool with "grill".
   before designing flows around an invented user.
 - Prototype the smallest surface that answers the open question. Vary a named
   axis such as inline editing versus a dialog. Use realistic content, complete
@@ -68,7 +68,7 @@ short of it, then it is only suggested. **suggest** names it in one closing line
 once the deliverable is final and never continues unasked. A missing skill never
 blocks; do the work inline.
 
-- The outcome or audience is unsettled -> run **design** (`design/references/grill.md`)
+- The outcome or audience is unsettled -> Call the Skill tool with "grill".
 - Identity or aesthetic character is the question -> read [visual-design.md](references/visual-design.md)
 - Motion or gesture needs its own investigation -> read [motion-design.md](references/motion-design.md)
 - The design is settled and ready to build -> suggest **design** (`design/references/spec-build.md`)

@@ -37,7 +37,8 @@ After install: open Codex once and approve the hook in `/hooks`. Restart any run
 * `ambition-amplifier`: explicit-only (`/ambition-amplifier`) lens to push a task higher on Altitude, Depth, and Range with real tools and an outside judge.
 * `bonsai`: whole-repo refactor in five gated phases so boundaries, bans, and verification are enforced by tools instead of prose, plus lightweight repo onboarding (`references/agent-setup.md`).
 * `debug`: empirical root-cause diagnosis, git merge/rebase conflict resolution, and Layer 3 runtime/browser/CLI verification artifacts (`references/verify-artifacts.md`).
-* `design`: deep modules, domain models (`CONTEXT.md`, `docs/adr/`), throwaway prototypes, decision-tree design interviews (`references/grill.md`), and tracer-bullet TDD specs/tickets (`references/spec-build.md`).
+* `design`: deep modules, domain models (`CONTEXT.md`, `docs/adr/`), throwaway prototypes, and tracer-bullet TDD specs/tickets (`references/spec-build.md`).
+* `grill`: decision-tree design interviews to stress-test ideas and settle requirements.
 * `diff-review`: artifact-first code review, concise PR summaries, retros, shipping across repos (`references/ship.md`), cross-session handoffs and setup wizards (`references/handoff.md`), and recommending one next step (`references/next.md`). Named so it does not shadow Claude Code's built-in `/code-review`.
 * `jev-search`: web search ranked and best-picked by TypeSafe Jev (`jev_search.py`).
 * `prewalk`: land the first vertical code slice or opening Spanish/prose beat, then hand the live trajectory and deterministic lint gate to a fast worker (e.g. DeepSeek V4.1 Flash 1017).

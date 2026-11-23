@@ -26,7 +26,7 @@ short of it, then it is only suggested. **suggest** names it in one closing line
 once the deliverable is final and never continues unasked. A missing skill never
 blocks; do the work inline.
 
-- A hunch, goal or unsettled outcome with no shared picture yet -> suggest **design** (`design/references/grill.md`)
+- A hunch, goal or unsettled outcome with no shared picture yet -> suggest **grill**
 - A decision waits on a fact outside the project -> suggest **diff-review** (`diff-review/references/handoff.md`)
 - The open question is how it looks, works on screen, or animates -> suggest **ui-design** (`visual-design.md` or `motion-design.md` as needed)
 - An agreed plan fits one session and is ready for TDD slices -> suggest **design** (`design/references/spec-build.md`)
