@@ -1,6 +1,10 @@
-# Teach
+---
+name: teach
+description: Teach a concept and build lasting understanding through guided practice.
+disable-model-invocation: true
+---
 
-Read when asked to teach a concept or build understanding through practice.
+# Teach
 
 Help the learner make sense of a concept and use it. Let their attempts reveal
 what to explain next. A longer explanation is not automatically a better one.
@@ -31,7 +35,7 @@ question does not require a course or learning workspace.
 - Ask the learner to predict an outcome, explain a contrast, trace a process, or
   try a nearby case. Give feedback on their reasoning, with a hint before taking
   over. If the attempt shows a missing foundation, teach that foundation; if it
-  succeeds, reduce support or vary the case. Read [practice and adaptation](teach/practice.md)
+  succeeds, reduce support or vary the case. Read [practice and adaptation](references/practice.md)
   when designing exercises or continuing across sessions.
 - When an explanation did not land, change the entry point or representation.
   Supply the missing context, use plainer language and familiar terminology, or

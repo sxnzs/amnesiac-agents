@@ -49,7 +49,8 @@ After install: open Codex once and approve the hook in `/hooks`. Restart any run
 * `jev-search`: web search ranked and best-picked by TypeSafe Jev (`jev_search.py`).
 * `prewalk`: land the first vertical code slice or opening Spanish/prose beat, then hand the live trajectory and deterministic lint gate to a fast worker (e.g. DeepSeek V4.1 Flash 1017).
 * `ui-design`: flows, states, and in-place prototypes, plus concrete visual tokens (`references/visual-design.md`) and animation/gesture physics (`references/motion-design.md`).
-* `writing`: fragments to beats to shaped prose with AI-tells, agent-facing prose, and neutral Latin American Spanish checks (`scripts/check_prose.py`), plus practice-based teaching (`references/teach.md`).
+* `writing`: fragments to beats to shaped prose with AI-tells, agent-facing prose, and neutral Latin American Spanish checks (`scripts/check_prose.py`).
+* `teach`: teach a concept and build lasting understanding through guided practice.
 * `explain-code`: evidence-backed code explanations anchored in files, call paths, and history.
 
 ## Tools in `bin/`

@@ -29,7 +29,6 @@ RETIRED_SKILLS = (
     "motion-design",
     "notion-workspace",
     "skill-hygiene",
-    "teach",
     "terminal-look",
     "visual-design",
     "write-swift",

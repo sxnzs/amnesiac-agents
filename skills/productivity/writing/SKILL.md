@@ -1,15 +1,11 @@
 ---
 name: writing
-description: Writing workflow from raw fragments through grounded beats to shaped prose, plus practice-based teaching. Use when drafting or polishing essays, docs, READMEs, or agent instructions, or teaching a concept through practice. Not for PR summaries or retros (use diff-review).
+description: Writing workflow from raw fragments through grounded beats to shaped prose. Use when drafting or polishing essays, docs, READMEs, or agent instructions. Not for PR summaries (use diff-review).
 ---
 
 # Writing
 
 Take an essay, post, or technical piece from raw fragments to finished prose without blurring explore and exploit.
-
-## Companion Workflows
-
-- **Teach a concept through practice**: read [teach.md](references/teach.md).
 
 ## 1. Explore: Raw Fragments (No Structure Yet)
 
