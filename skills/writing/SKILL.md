@@ -1,11 +1,16 @@
 ---
 name: writing
-description: Writing workflow from raw fragments through grounded beats to shaped prose for essays, posts, and technical writing. Use when exploring essay fragments, structuring arguments into beats, drafting and polishing articles or docs, or making existing docs, READMEs, or agent instructions plain. Not for PR summaries or retros (use diff-review).
+description: Writing workflow from raw fragments through grounded beats to shaped prose, plus evidence-backed code explanations and practice-based teaching. Use when drafting or polishing essays, docs, READMEs, or agent instructions, explaining how or why code works, or teaching a concept through practice. Not for PR summaries or retros (use diff-review).
 ---
 
 # Writing
 
 Take an essay, post, or technical piece from raw fragments to finished prose without blurring explore and exploit.
+
+## Companion Workflows
+
+- **Explain how code works with evidence**: read [explain-code.md](references/explain-code.md).
+- **Teach a concept through practice**: read [teach.md](references/teach.md).
 
 ## 1. Explore: Raw Fragments (No Structure Yet)
 
@@ -18,9 +23,9 @@ Take an essay, post, or technical piece from raw fragments to finished prose wit
 Once the raw pile is fixed (treat the pile file as read-only):
 
 1. **Establish prerequisites**: agree what concepts the reader already knows walking in; **ground** every new concept before any later beat or paragraph leans on it.
-2. **Choose openings**: draft 2–3 candidate openings implying distinct angles; let the author pick or hybridize.
+2. **Choose openings**: draft 2 to 3 candidate openings implying distinct angles; let the author pick or hybridize.
 3. **Build step-by-step**:
-   - *Beat mode*: propose 2–3 reachable next beats noting what each grounds; append only the chosen beat.
+   - *Beat mode*: propose 2 to 3 reachable next beats noting what each grounds; append only the chosen beat.
    - *Shape mode*: grow paragraph-by-paragraph; argue deliberately over form (prose for argument, list for parallel items, table for 3+ repeated shapes, quote only when exact wording matters). Cut any paragraph that does not advance the opening's promise.
 4. Re-read the draft file before each append; honor inline author edits.
 
@@ -28,7 +33,7 @@ Once the raw pile is fixed (treat the pile file as read-only):
 
 - **Match target format**: conform to the destination repo's frontmatter, metadata, slug, and draft/publish conventions (never invent schema fields without checking).
 - **Tighten & verify**: verify every claim, code snippet, link, and citation against primary files or tool output; cut throat-clearing and redundant transitions.
-- **Run repo checks**: run the repo's markdown, link, spell, or site build checks after every edit.
+- **Run repo checks**: run the repo's markdown, link, spell, or site build checks after every edit, plus `python3 ~/.agents/skills/writing/scripts/check_prose.py <file>` on human-facing prose.
 
 ## 4. Edit Existing Prose Plain
 
@@ -36,5 +41,7 @@ When the request is to edit a draft, doc, README, or instruction file rather tha
 
 - Change only the requested text. Keep the author's voice, facts, and qualifications; leave code, data, metadata, and link targets intact. Never invent facts or citations; flag the gap instead.
 - Consult the [tells checklist](references/tells.md) when a draft sounds formulaic or the request is to remove AI-writing tells.
+- For Spanish prose, read [neutral Latin American Spanish](references/spanish-latam.md) for lexicon, English-calque replacements, and before/after examples.
 - For skills, `AGENTS.md`, or any text an agent will consume, read [agent-facing prose](references/agent-facing.md).
+- Run `python3 ~/.agents/skills/writing/scripts/check_prose.py <file>` (`--lang es` for Spanish, `--strict` for zero warnings) and fix reported errors before returning.
 - Compare the result against the original for altered claims, lost qualifications, and voice drift before returning it.

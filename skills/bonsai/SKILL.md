@@ -1,13 +1,13 @@
 ---
 name: bonsai
-description: Refactor a whole repo in five gated phases so boundaries, footgun bans, security sinks and dead code are enforced by the compiler, linter and a scripts/verify harness instead of prose. Use when the user runs /bonsai, or asks to bonsai or harden a repo, make a codebase deterministic, run the deterministic harness refactor, or move AGENTS.md rules into lint rules across a whole project. Not for refactoring one module or interface (use design), proving one change works (use verify-artifacts), or fixing what makes agent sessions stumble (use agent-setup).
+description: Refactor a whole repo in five gated phases so boundaries, footgun bans, security sinks and dead code are enforced by the compiler, linter and a scripts/verify harness instead of prose, or onboard a repo so agents work and prove changes reliably. Use when the user runs /bonsai, asks to harden a repo, make a codebase deterministic, move AGENTS.md rules into lint rules, or fix what makes agent sessions stumble. Not for refactoring one module or interface (use design) or diagnosing a single bug (use debug).
 ---
 
 # Bonsai
 
 Turn the target repo into a high-trust, deterministic environment: architectural invariants, security boundaries and code quality are enforced by the compiler, linter and an automated verification harness, not by prose instructions.
 
-This is a whole-repo, multi-session rewrite. Run it only on an explicit request that names or implies one repo.
+This is a whole-repo, multi-session rewrite. Run it only on an explicit request that names or implies one repo. For lighter onboarding or fixing what makes agent sessions stumble without a full rewrite, read [agent-setup.md](references/agent-setup.md).
 
 ## Preflight
 
@@ -62,7 +62,7 @@ This is a whole-repo, multi-session rewrite. Run it only on an explicit request 
    - executes end-to-end runtime checks (browser/CDP or CLI harness),
    - emits reviewable artifacts (screenshots, videos or state-transition logs) to `artifacts/verify/`, which must be git-ignored.
 3. Add property-based tests (or TLA+/Lean specs for critical state machines and algorithms) so core invariants are checked automatically.
-4. Follow **verify-artifacts** for how to serve, drive and capture, when it is available.
+4. Follow the verify-artifacts workflow in **debug** (`debug/references/verify-artifacts.md`) for how to serve, drive, and capture.
 5. **Exit gate:** `scripts/verify` exits 0 twice in a row and populates `artifacts/verify/`. Open the artifacts and confirm they show what they claim.
 
 ## Phase 5: Minimize prose instructions

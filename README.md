@@ -33,27 +33,16 @@ After install: open Codex once and approve the hook in `/hooks`. Restart any run
 
 ## Skills included
 
-* `agent-architecture`: design or review any agent. Primitives, when a subagent is justified, placement rules, smells, per host file map.
-* `fold-subagent`: migrate a multi agent system to one loop, one subagent at a time, judged by an eval. Includes an eval template.
-* `skill-hygiene`: write, audit, dedupe and prune skills, tool descriptions and prompts.
-* `ship`: commit and push finished work across every repo it touched.
-* `terminal-look`: change Ghostty's appearance and prove it on a live window.
-* `notion-workspace`: keep Notion organized by project.
-* `grill`: interview a design, plan or workflow as a decision tree.
-* `design`: deep modules, domain models, garden guardrails and throwaway prototypes.
-* `spec-build`: tracer-bullet specs, ordered tickets and test-first builds.
-* `debug`: diagnose hard bugs and regressions, resolve merge or rebase conflicts.
-* `verify-artifacts`: prove live behavior with runtime, browser, CLI and visual artifacts.
-* `diff-review`: artifact-first review of diffs and PRs, PR summaries and retros. Named so it does not shadow Claude Code's built in `/code-review`.
-* `writing`: fragments to beats to shaped prose.
-* `handoff`: primary-source research, cross-session handoffs and setup wizards.
-* `next`: recommend one next step and why.
-* `teach`: build understanding through practice.
-* `explain-code`: explain how code works and why it has that shape.
-* `agent-setup`: make a repo easy for agents to work in and prove changes in.
-* `bonsai`: whole-repo refactor in five gated phases so boundaries, bans and verification are enforced by tools, not prose.
-* `ui-design`, `visual-design`, `motion-design`: flows and states, look and feel, animation and gestures.
-* `write-swift`: Swift and SwiftUI against real toolchain rules.
+* `agent-architecture`: design, review, or simplify an agent or harness, fold unnecessary subagents (`references/fold-subagent.md`), and audit or prune skills and prompts (`references/skill-hygiene.md`).
+* `ambition-amplifier`: explicit-only (`/ambition-amplifier`) lens to push a task higher on Altitude, Depth, and Range with real tools and an outside judge.
+* `bonsai`: whole-repo refactor in five gated phases so boundaries, bans, and verification are enforced by tools instead of prose, plus lightweight repo onboarding (`references/agent-setup.md`).
+* `debug`: empirical root-cause diagnosis, git merge/rebase conflict resolution, and Layer 3 runtime/browser/CLI verification artifacts (`references/verify-artifacts.md`).
+* `design`: deep modules, domain models (`CONTEXT.md`, `docs/adr/`), throwaway prototypes, decision-tree design interviews (`references/grill.md`), and tracer-bullet TDD specs/tickets (`references/spec-build.md`).
+* `diff-review`: artifact-first code review, concise PR summaries, retros, shipping across repos (`references/ship.md`), cross-session handoffs and setup wizards (`references/handoff.md`), and recommending one next step (`references/next.md`). Named so it does not shadow Claude Code's built-in `/code-review`.
+* `jev-search`: web search ranked and best-picked by TypeSafe Jev (`jev_search.py`).
+* `prewalk`: land the first vertical code slice or opening Spanish/prose beat, then hand the live trajectory and deterministic lint gate to a fast worker (e.g. DeepSeek V4.1 Flash 1017).
+* `ui-design`: flows, states, and in-place prototypes, plus concrete visual tokens (`references/visual-design.md`) and animation/gesture physics (`references/motion-design.md`).
+* `writing`: fragments to beats to shaped prose with AI-tells, agent-facing prose, and neutral Latin American Spanish checks (`scripts/check_prose.py`), plus evidence-backed code explanations (`references/explain-code.md`) and practice-based teaching (`references/teach.md`).
 
 ## Tools in `bin/`
 
@@ -71,7 +60,7 @@ Code mode is scanned as shell text so a nested `await tools.bash({ command: '...
 
 ## Daily rules
 
-1. New procedure? Add a skill folder under `skills/`. Only `name` and `description` in frontmatter so all four hosts accept it. Then run `./install.sh` to link it.
+1. New procedure? Add a skill folder under `skills/` (only `name` and `description` in frontmatter, plus `evals.md`), validate with `python3 scripts/check_skills.py`, then run `./install.sh` to link it.
 2. New hard rule? Add a regex to `guard/policy.json` (`bash` for commands, `paths` for files, `tools` for tool names such as MCP tools in connected apps). For an ask rule, mirror it in `adapters/codex/rules/agent-kit.rules` (the OpenCode plugin and the Claude hook read the policy directly).
 3. New global instruction? Only if it is true for every task. Otherwise it is a skill.
 4. Test the guard: `./guard/check.sh`. It lints the policy (every rule named, unique, valid and with a way forward), runs the self test, checks `core.mjs` agrees on every case, and probes the Codex rules. Add a case to `CASES` in `guard/guard.py` for every new rule.

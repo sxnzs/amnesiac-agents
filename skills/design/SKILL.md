@@ -1,11 +1,16 @@
 ---
 name: design
-description: Architect deep modules, maintain domain models (CONTEXT.md and docs/adr/), enforce garden guardrails, and build throwaway prototypes. Use when shaping interfaces, refactoring shallow modules, resolving domain terms or ADRs, or testing a UI or logic question. Not for bug diagnosis (use debug) or writing tickets (use spec-build).
+description: Stress-test requirements, architect deep modules, maintain domain models (CONTEXT.md and docs/adr/), build throwaway prototypes, and slice settled decisions into TDD specs and tickets. Use when running a design interview ("grill me"), shaping interfaces, refactoring shallow modules, resolving ADRs, or authoring vertical-slice specs and tickets. Not for bug diagnosis (use debug) or UI/visual/motion craft (use ui-design).
 ---
 
 # Design
 
 Build **deep modules** behind clean **seams**, keep the codebase garden weeded, and anchor vocabulary in `CONTEXT.md` and `docs/adr/`.
+
+## Companion Workflows
+
+- **Design interview / stress-testing requirements**: read [grill.md](references/grill.md) when requirements are unsettled or the user asks to be grilled.
+- **Tracer-bullet specs, tickets, and TDD slices**: read [spec-build.md](references/spec-build.md) once decisions are settled and ready to slice into `.scratch/<feature>/` tickets.
 
 ## Domain Context First
 
@@ -13,7 +18,7 @@ Before exploring or proposing changes, check if `CONTEXT.md` (or `CONTEXT-MAP.md
 
 ## Deep Modules & Garden Guardrails
 
-Use these terms precisely: **Module** (unit with interface + implementation), **Interface** (everything a caller or test must know: signature, invariants, ordering, errors), **Depth** (capability per unit of interface), **Seam** (location of the interface), **Adapter** (concrete implementation at a seam), **Leverage**, **Locality**.
+Use these terms precisely: **Module** (unit with interface + implementation), **Interface** (signature, invariants, ordering, and errors a caller or test must know), and **Depth** (capability per unit of interface). Also keep **Seam** (location of the interface), **Adapter** (concrete implementation at a seam), **Leverage**, and **Locality** distinct.
 
 - **Apply the deletion test**: if deleting a wrapper or helper concentrates complexity cleanly rather than scattering it, inline or delete it.
 - **Ban nuance-heavy interfaces**: shrink parameter counts, avoid boolean mode flags, and hide state/coordination behind one cohesive seam.

@@ -1,11 +1,16 @@
 ---
 name: agent-architecture
-description: Design, review or simplify an AI agent or agent harness (Claude Code, Codex, OpenCode, Pi, Claude Agent SDK, Claude Platform, or a custom loop). Use when deciding whether to add or keep subagents, routers, planners or pipelines, where a rule or procedure should live (prompt, skill, tool, hook, knowledge file), or why an agent is slow, inconsistent or bloated.
+description: Design, review, or simplify an AI agent or harness, fold unnecessary subagents into a single loop, and audit or prune skills, tool descriptions, and system prompts. Use when deciding whether to keep subagents or pipelines, folding a subagent into skills/tools, writing or auditing SKILL.md files, or diagnosing why an agent is slow or bloated.
 ---
 
 # Agent architecture
 
 Default design: one model, one context window, an open tool loop, and context loaded only when needed. Every extra agent, router, or pipeline stage must earn its place with an eval result.
+
+## Companion Workflows
+
+- **Fold a subagent into skills and tools (eval-driven)**: read [fold-subagent.md](references/fold-subagent.md).
+- **Create, audit, deduplicate, or prune skills and prompts**: read [skill-hygiene.md](references/skill-hygiene.md).
 
 ## Inverse Trust Pyramid & Garden discipline
 
@@ -33,7 +38,9 @@ Push reliability downward in the trust stack, and tend the codebase as a garden 
 | Knowledge | L4 | Reference facts: policies, specs, definitions | Via lookup tool or skill reference file |
 | System prompt | L4 | Identity, voice, universal invariants | Always. Keep short, one owner |
 
-Details and host paths: `references/primitives.md`, `references/placement.md`, `references/hosts.md`.
+- **Primitive definitions, tool grouping, and subagent costs**: read [primitives.md](references/primitives.md).
+- **Decision tree for where a rule, fact, or step belongs**: read [placement.md](references/placement.md).
+- **Per-host file paths (Claude Code, Codex, OpenCode, Pi)**: read [hosts.md](references/hosts.md).
 
 ## Keep or add a subagent only when
 
@@ -54,5 +61,5 @@ Split by context boundary (independent research, clean interfaces, black-box ver
 ## How to run a review
 
 1. Inventory every prompt, agent, skill, tool, hook, and eval with owner and traffic; map each to a primitive and trust layer.
-2. Flag subagents failing the three conditions for `fold-subagent`; move enforceable rules down from Layer 4 prose to Layers 1 to 3.
+2. Flag subagents failing the three conditions for [fold-subagent.md](references/fold-subagent.md); move enforceable rules down from Layer 4 prose to Layers 1 to 3.
 3. Report as a table (item, current primitive/layer, target, reason, risk), then the first single change and eval to judge it. Measure, change one thing, keep what holds up.

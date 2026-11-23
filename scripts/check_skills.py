@@ -1,0 +1,228 @@
+#!/usr/bin/env python3
+"""Deterministic Layer 2 validator for ~/agent-kit/skills.
+
+Checks portable frontmatter, body length, eval coverage, reference link integrity,
+stale frontmatter inside references/, ghost archived skill names, and stray files.
+Zero third-party dependencies.
+"""
+
+from __future__ import annotations
+
+import argparse
+import re
+import sys
+from pathlib import Path
+
+SLUG_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+MD_LINK_RE = re.compile(r"!?\[[^\]]*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
+FENCE_RE = re.compile(r"^\s*(`{3,}|~{3,})")
+
+# Skills retired or absorbed into references/ during the 26->10 consolidation.
+RETIRED_SKILLS = (
+    "agent-setup",
+    "explain-code",
+    "fold-subagent",
+    "grill",
+    "handoff",
+    "motion-design",
+    "next",
+    "notion-workspace",
+    "ship",
+    "skill-hygiene",
+    "spec-build",
+    "teach",
+    "terminal-look",
+    "verify-artifacts",
+    "visual-design",
+    "write-swift",
+)
+
+GHOST_SKILL_RE = re.compile(
+    r"(?:\*\*(" + "|".join(RETIRED_SKILLS) + r")\*\*"
+    r"|\b(?:use|run|suggest)\s+(" + "|".join(RETIRED_SKILLS) + r")\b)",
+    re.IGNORECASE,
+)
+
+
+def strip_fenced_blocks(text: str) -> list[tuple[int, str]]:
+    """Return (1-based line_no, line) excluding fenced code blocks."""
+    out: list[tuple[int, str]] = []
+    in_fence: str | None = None
+    for idx, line in enumerate(text.splitlines(), start=1):
+        m = FENCE_RE.match(line)
+        if m:
+            ch = m.group(1)[0]
+            if in_fence is None:
+                in_fence = ch
+            elif in_fence == ch:
+                in_fence = None
+            continue
+        if in_fence is None:
+            out.append((idx, line))
+    return out
+
+
+def parse_frontmatter(text: str) -> tuple[dict[str, str] | None, int]:
+    """Parse flat YAML frontmatter and return (mapping, body_line_count)."""
+    lines = text.splitlines()
+    if not lines or lines[0].strip() != "---":
+        return None, len(lines)
+    end_idx = None
+    for idx in range(1, len(lines)):
+        if lines[idx].strip() == "---":
+            end_idx = idx
+            break
+    if end_idx is None:
+        return None, len(lines)
+
+    data: dict[str, str] = {}
+    for raw in lines[1:end_idx]:
+        if not raw.strip() or raw.lstrip().startswith("#"):
+            continue
+        if ":" not in raw:
+            return None, len(lines) - end_idx - 1
+        key, val = raw.split(":", 1)
+        data[key.strip()] = val.strip()
+    return data, len(lines) - end_idx - 1
+
+
+def check_links(md_path: Path, errors: list[str]) -> None:
+    text = md_path.read_text(encoding="utf-8")
+    for line_no, line in strip_fenced_blocks(text):
+        for match in MD_LINK_RE.finditer(line):
+            raw_target = match.group(1)
+            if raw_target.startswith(("http://", "https://", "mailto:", "file://", "#")):
+                continue
+            target_part = raw_target.split("#", 1)[0]
+            if not target_part:
+                continue
+            resolved = (md_path.parent / target_part).resolve()
+            if not resolved.exists():
+                errors.append(f"{md_path}:{line_no}: broken link -> {raw_target}")
+
+
+def check_ghost_skills(md_path: Path, errors: list[str]) -> None:
+    text = md_path.read_text(encoding="utf-8")
+    for line_no, line in strip_fenced_blocks(text):
+        for match in GHOST_SKILL_RE.finditer(line):
+            token = match.group(1) or match.group(2)
+            # Allow prose mentioning "run next" or "use next" in ordinary English,
+            # only flag bold **next** or retired multi-word/distinct skill names.
+            if token.lower() in ("next", "ship", "teach", "grill", "handoff") and not match.group(0).startswith("**"):
+                continue
+            errors.append(
+                f"{md_path}:{line_no}: stale standalone skill reference {match.group(0)!r}"
+            )
+
+
+def validate_skills(skills_dir: Path, check_symlinks: Path | None) -> list[str]:
+    errors: list[str] = []
+    if not skills_dir.is_dir():
+        return [f"skills directory not found: {skills_dir}"]
+
+    skill_dirs = sorted(p for p in skills_dir.iterdir() if p.is_dir() and not p.name.startswith("."))
+    if not skill_dirs:
+        return [f"no skill directories found in {skills_dir}"]
+
+    for stray in skills_dir.rglob("*"):
+        if stray.name in ("__pycache__", ".DS_Store", ".ruff_cache"):
+            errors.append(f"stray artifact in skills tree: {stray}")
+
+    for skill_dir in skill_dirs:
+        skill_md = skill_dir / "SKILL.md"
+        if not skill_md.is_file():
+            errors.append(f"{skill_dir}: missing SKILL.md")
+            continue
+
+        text = skill_md.read_text(encoding="utf-8")
+        fm, body_lines = parse_frontmatter(text)
+        if fm is None:
+            errors.append(f"{skill_md}: missing or malformed YAML frontmatter")
+        else:
+            keys = set(fm.keys())
+            if keys != {"name", "description"}:
+                errors.append(f"{skill_md}: frontmatter keys must be exactly name and description, got {sorted(keys)}")
+            name_val = fm.get("name", "")
+            if name_val.startswith(('"', "'")) or name_val.endswith(('"', "'")):
+                errors.append(f"{skill_md}: unquote frontmatter name ({name_val})")
+                name_val = name_val.strip("\"'")
+            if name_val != skill_dir.name:
+                errors.append(f"{skill_md}: name {name_val!r} != folder {skill_dir.name!r}")
+            if not SLUG_RE.match(name_val) or len(name_val) > 64:
+                errors.append(f"{skill_md}: invalid skill slug {name_val!r}")
+            desc = fm.get("description", "")
+            if not desc:
+                errors.append(f"{skill_md}: empty description")
+            elif len(desc) > 1024:
+                errors.append(f"{skill_md}: description exceeds 1024 chars ({len(desc)})")
+
+        if body_lines >= 500:
+            errors.append(f"{skill_md}: body has {body_lines} lines (limit < 500)")
+
+        evals_md = skill_dir / "evals.md"
+        if not evals_md.is_file():
+            errors.append(f"{skill_dir}: missing evals.md")
+        else:
+            evals_text = evals_md.read_text(encoding="utf-8")
+            for heading in ("Must trigger", "Must not trigger", "Edge"):
+                if heading not in evals_text:
+                    errors.append(f"{evals_md}: missing {heading!r} section")
+
+        for md_file in sorted(skill_dir.rglob("*.md")):
+            check_links(md_file, errors)
+            check_ghost_skills(md_file, errors)
+            if "references" in md_file.relative_to(skill_dir).parts:
+                ref_fm, _ = parse_frontmatter(md_file.read_text(encoding="utf-8"))
+                if ref_fm is not None:
+                    errors.append(f"{md_file}: reference file should not carry skill YAML frontmatter")
+
+    if check_symlinks is not None:
+        if not check_symlinks.is_dir():
+            errors.append(f"symlink directory not found: {check_symlinks}")
+        else:
+            expected = {d.name: d.resolve() for d in skill_dirs}
+            for name, target in expected.items():
+                link = check_symlinks / name
+                if not link.exists():
+                    errors.append(f"missing link in {check_symlinks}: {name}")
+                elif link.resolve() != target:
+                    errors.append(f"link mismatch: {link} -> {link.resolve()} (expected {target})")
+            for entry in sorted(check_symlinks.iterdir()):
+                if entry.is_symlink() and not entry.exists():
+                    errors.append(f"broken symlink in {check_symlinks}: {entry}")
+
+    return errors
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Validate agent-kit skills library.")
+    parser.add_argument(
+        "--skills-dir",
+        type=Path,
+        default=Path(__file__).resolve().parent.parent / "skills",
+        help="Path to skills directory.",
+    )
+    parser.add_argument(
+        "--check-links",
+        type=Path,
+        default=None,
+        help="Optional directory (e.g. ~/.agents/skills) to verify skill symlinks against.",
+    )
+    args = parser.parse_args(argv)
+
+    errors = validate_skills(args.skills_dir, args.check_links)
+    skill_count = sum(
+        1 for p in args.skills_dir.iterdir() if p.is_dir() and not p.name.startswith(".")
+    )
+    if errors:
+        for err in errors:
+            print(f"ERROR: {err}", file=sys.stderr)
+        print(f"FAILED: {len(errors)} error(s) across {skill_count} skills", file=sys.stderr)
+        return 1
+
+    print(f"OK: {skill_count}/{skill_count} skills valid, 0 errors")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

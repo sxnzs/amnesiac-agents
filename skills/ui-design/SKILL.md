@@ -1,6 +1,6 @@
 ---
 name: ui-design
-description: Design flows, states and interactions with prototypes. Use when a flow is unsettled. Looks use visual-design.
+description: Design flows, states, and interactions with prototypes, set concrete visual tokens (type, color, theme), and tune animation and gesture physics by observed behavior. Use when a UI flow is unsettled, choosing visual direction or themes, or tuning motion and transitions. Not for backend architecture (use design).
 ---
 
 # UI Design
@@ -8,6 +8,11 @@ description: Design flows, states and interactions with prototypes. Use when a f
 Design what the person sees, does and gets back while completing a real task.
 Use working interaction evidence to settle behavior, and human judgment to
 settle genuine preferences among viable options.
+
+## Visual & Motion References
+
+- **Visual direction, typography, color, and theme tokens**: read [visual-design.md](references/visual-design.md).
+- **Animation, transitions, and gesture physics**: read [motion-design.md](references/motion-design.md) (plus supporting files under `references/motion/`).
 
 ## What done looks like
 
@@ -19,8 +24,8 @@ trade-offs, reconstructable prototypes and any unresolved choice.
 
 - Establish the task, frequency and constraints from available evidence. Reuse
   current components and conventions. If the audience or desired outcome is
-  unresolved, carry the known options into **grill** before designing
-  flows around an invented user.
+  unresolved, run the grill workflow in **design** (`design/references/grill.md`)
+  before designing flows around an invented user.
 - Prototype the smallest surface that answers the open question. Vary a named
   axis such as inline editing versus a dialog. Use realistic content, complete
   interactions and equally careful execution; a button question needs no new
@@ -35,13 +40,13 @@ trade-offs, reconstructable prototypes and any unresolved choice.
 - Treat observed task failures and accessibility barriers as evidence. Repair
   or exclude blocked options before asking for preference. If you cannot run the
   prototype, provide a usable artifact and say which interactions remain untested.
-- Present viable alternatives with their trade-offs when a choice is genuinely
-  open. If the user reserved that choice, preserve the exploration and wait;
+- Present viable alternatives with their trade-offs when a choice is still open.
+  If the user reserved that choice, preserve the exploration and wait;
   do not claim selection or completion on their behalf.
 - Record the chosen flows, state transitions, controls, exact behaviors and
   acceptance checks in the handoff, with stable artifact paths. Use existing docs
   for a requested saved handoff or the project's established planning workflow.
-  For substantial motion or direct manipulation, use **motion-design** if available.
+  For substantial motion or direct manipulation, read [motion-design.md](references/motion-design.md).
 
 ## Boundaries
 
@@ -58,13 +63,12 @@ helper skills and tools do not create new prerequisites.
 
 ## Handoffs
 
-**run** continues into that skill with this context unless the request stops
+**run** continues into that skill or reference with this context unless the request stops
 short of it, then it is only suggested. **suggest** names it in one closing line
 once the deliverable is final and never continues unasked. A missing skill never
 blocks; do the work inline.
 
-- The outcome or audience is unsettled → run **grill**
-- Identity or aesthetic character is the question → run **visual-design**
-- Motion or gesture needs its own investigation → run **motion-design**
-- The design is settled and ready to build → suggest **spec-build**
-- The interface is Swift or SwiftUI → suggest **write-swift**
+- The outcome or audience is unsettled -> run **design** (`design/references/grill.md`)
+- Identity or aesthetic character is the question -> read [visual-design.md](references/visual-design.md)
+- Motion or gesture needs its own investigation -> read [motion-design.md](references/motion-design.md)
+- The design is settled and ready to build -> suggest **design** (`design/references/spec-build.md`)

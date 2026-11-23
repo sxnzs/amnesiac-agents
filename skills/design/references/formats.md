@@ -31,10 +31,10 @@ Create `docs/adr/` lazily when the first qualifying decision lands. Number seque
 {1-3 sentences: context, what was decided, and why.}
 ```
 
-Optional sections (include only when genuinely load-bearing):
+Optional sections (include only when load-bearing):
 - `Status: proposed | accepted | deprecated | superseded by ADR-NNNN`
-- `## Considered Options` — rejected alternatives worth remembering.
-- `## Consequences` — non-obvious downstream effects.
+- `## Considered Options`: rejected alternatives worth remembering.
+- `## Consequences`: non-obvious downstream effects.
 
 Offer an ADR only when **all three** hold:
 1. **Hard to reverse**: meaningful cost to change later.
