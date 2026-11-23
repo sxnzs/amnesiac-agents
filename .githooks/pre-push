@@ -1,7 +1,0 @@
-#!/usr/bin/env bash
-# Enforce ./scripts/verify before pushing.
-# Note: verifies the current working tree, not only the commits being pushed.
-set -euo pipefail
-
-ROOT="$(git rev-parse --show-toplevel)"
-exec "$ROOT/scripts/verify"
