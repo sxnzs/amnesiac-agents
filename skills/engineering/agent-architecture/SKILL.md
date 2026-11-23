@@ -56,7 +56,7 @@ Split by context boundary (independent research, clean interfaces, black-box ver
 2. Frankenprompt (many authors, conflicting rules) or prose rules trying to replace Layer 2 hooks/linters.
 3. Unpruned workarounds, dead paths, or escape-hatch comments that teach agents bad patterns.
 4. Pasting retrieved facts into the prompt, >30 to 50 tools loaded at once, or one tool per API endpoint.
-5. Legacy scaffolding for weak models ("think step by step", forced step lists) or subtask-only evals without an end-to-end set.
+5. Legacy scaffolding for weak models ("think step by step", forced step lists) or subtask-only checks without an end-to-end test.
 
 ## How to run a review
 

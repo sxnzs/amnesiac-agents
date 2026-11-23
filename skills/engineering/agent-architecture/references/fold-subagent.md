@@ -11,7 +11,7 @@ Never fold without an eval. Never fold more than one subagent per change.
 3. Cover every rule the agent must not break.
 4. Grade the final message with a rubric first. While an orchestrator exists, also record routing accuracy. After a fold, record whether the right skill loaded or the right tool was called.
 5. Work toward task completion grading (did the outcome actually happen).
-6. If systems are hard to replay, record timestamps on key events in production so they can be replayed as targeted evals.
+6. If systems are hard to replay, record timestamps on key events in production so they can be replayed as targeted tests.
 7. Run every task at least 2 times, ideally 3. Some breaks appear in only one run out of two.
 
 ## Step 2. Baseline

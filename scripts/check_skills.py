@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Deterministic Layer 2 validator for ~/agent-kit/skills.
 
-Checks portable frontmatter, body length, eval coverage, reference link integrity,
+Checks portable frontmatter, body length, Codex twin files, reference link integrity,
 stale frontmatter inside references/, ghost archived skill names, and stray files.
 Zero third-party dependencies.
 """
@@ -275,16 +275,6 @@ def validate_skills(skills_dir: Path, check_symlinks: Path | None) -> list[str]:
 
         if body_lines >= 500:
             errors.append(f"{skill_md}: body has {body_lines} lines (limit < 500)")
-
-        evals_md = skill_dir / "evals.md"
-        if not evals_md.is_file():
-            errors.append(f"{skill_dir}: missing evals.md")
-        else:
-            evals_text = evals_md.read_text(encoding="utf-8")
-            for heading in ("Must trigger", "Must not trigger", "Edge"):
-                pattern = re.compile(rf"^(?:#+\s+)?{re.escape(heading)}:?\s*$", re.MULTILINE)
-                if not pattern.search(evals_text):
-                    errors.append(f"{evals_md}: missing {heading!r} section")
 
         adjacency: dict[Path, set[Path]] = {}
         ref_md_files: list[Path] = []

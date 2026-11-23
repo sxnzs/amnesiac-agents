@@ -40,10 +40,6 @@ def _write_valid_skill(
     )
     (skill / "agents" / "openai.yaml").write_text(twin, encoding="utf-8")
     (skill / "references" / "guide.md").write_text("# Guide\n\nDetails.\n", encoding="utf-8")
-    (skill / "evals.md").write_text(
-        "# Evals\n\nMust trigger:\n- a\n\nMust not trigger:\n- b\n\nEdge:\n- c\n",
-        encoding="utf-8",
-    )
     return skill
 
 
@@ -142,24 +138,6 @@ class CheckSkillsTests(unittest.TestCase):
             self.assertEqual(
                 errors,
                 [f"{skill / 'references' / 'guide.md'}:8: stale standalone skill reference 'use spec-build'"],
-            )
-
-    def test_evals_requires_section_headings_not_substrings(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            skills_dir = Path(tmp) / "skills"
-            skill = _write_valid_skill(skills_dir)
-            (skill / "evals.md").write_text(
-                "# Evals\n\nThis prose mentions Must trigger, Must not trigger, and Edge inline.\n",
-                encoding="utf-8",
-            )
-            errors = validate_skills(skills_dir, None)
-            self.assertEqual(
-                errors,
-                [
-                    f"{skill / 'evals.md'}: missing 'Must trigger' section",
-                    f"{skill / 'evals.md'}: missing 'Must not trigger' section",
-                    f"{skill / 'evals.md'}: missing 'Edge' section",
-                ],
             )
 
     def test_symlink_check_missing_mismatch_and_broken(self) -> None:

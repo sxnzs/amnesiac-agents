@@ -35,4 +35,4 @@ Flag and fix:
 
 ## Output
 
-A table of findings (item, issue, fix, risk), then the edits as a diff. Change one thing, re-run the evals, keep what holds up.
+A table of findings (item, issue, fix, risk), then the edits as a diff. Change one thing, re-run verification, keep what holds up.

@@ -59,3 +59,5 @@ The producer never grades its own prose.
 ## Re-arming
 
 One prewalk per structural pattern. Re-arm the lead step only when the pattern changes.
+
+For before and after quality prompts when tuning a fast worker, read [references/benchmark.md](references/benchmark.md).
