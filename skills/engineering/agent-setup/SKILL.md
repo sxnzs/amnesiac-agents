@@ -1,6 +1,10 @@
-# Agent Setup
+---
+name: agent-setup
+description: Onboard a repository for agents and fix recurring session failures without a full rewrite.
+disable-model-invocation: true
+---
 
-Read when onboarding a repo for agents or fixing recurring session failures without running a full five-phase Bonsai rewrite.
+# Agent Setup
 
 Fix what repeatedly slows or misleads agents in this repo, with the smallest
 durable change: a command that works, a check that runs, a rule that is enforced.
@@ -28,14 +32,14 @@ a draft.
   map, stack and every real command stay bare; cut what a linter or formatter
   enforces and what the code already shows; point to files instead of pasting
   snippets that go stale. Give each rule that applies to one kind of work a
-  narrow trigger. See [instruction file](agent-setup/instruction-file.md); write
+  narrow trigger. See [instruction file](references/instruction-file.md); write
   the prose with **writing**.
 - Where agents need to prove behavior the way a user sees it, build a
-  [verification loop](agent-setup/verification-loop.md): launch, doctor, drive,
+  [verification loop](references/verification-loop.md): launch, doctor, drive,
   evidence, cleanup, seeded with a feature map. Run it end to end on one
   feature; one that was never run is a draft.
 - For destructive-command guards, commit-time checks, or a recurring
-  agent-driven improvement loop, read [guardrails](agent-setup/guardrails.md).
+  agent-driven improvement loop, read [guardrails](references/guardrails.md).
 - Verify each piece by making it fail on purpose once, then pass.
 
 ## Boundaries
@@ -54,7 +58,7 @@ short of it, then it is only suggested. **suggest** names it in one closing line
 once the deliverable is final and never continues unasked. A missing skill never
 blocks; do the work inline.
 
-- The instruction file's prose needs writing -> run **writing** (`writing/references/agent-facing.md`)
+- The instruction file's prose needs writing -> Call the Skill tool with "writing".
 - A tool or platform's behavior is unknown -> tell the user to run /handoff
 - A verification loop or hook is built -> Call the Skill tool with "verify-artifacts".
 - A required behavior needs building test-first -> tell the user to run /spec-build

@@ -36,7 +36,8 @@ After install: open Codex once and approve the hook in `/hooks`. Restart any run
 * `agent-architecture`: design, review, or simplify an agent or harness, and audit or prune skills and prompts (`references/skill-hygiene.md`).
 * `fold-subagent`: fold an unnecessary subagent, router, or specialist into skills and tools in the main loop.
 * `ambition-amplifier`: explicit-only (`/ambition-amplifier`) lens to push a task higher on Altitude, Depth, and Range with real tools and an outside judge.
-* `bonsai`: whole-repo refactor in five gated phases so boundaries, bans, and verification are enforced by tools instead of prose, plus lightweight repo onboarding (`references/agent-setup.md`).
+* `bonsai`: whole-repo refactor in five gated phases so boundaries, bans, and verification are enforced by tools instead of prose.
+* `agent-setup`: onboard a repository for agents and fix recurring session failures without a full rewrite.
 * `debug`: empirical root-cause diagnosis and git merge/rebase conflict resolution.
 * `verify-artifacts`: Layer 3 runtime, browser, CLI, and visual verification artifacts and done-checking claimed work.
 * `design`: deep modules, domain models (`CONTEXT.md`, `docs/adr/`), and throwaway prototypes.

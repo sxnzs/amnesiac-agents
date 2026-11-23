@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 Turn the target repo into a high-trust, deterministic environment: architectural invariants, security boundaries and code quality are enforced by the compiler, linter and an automated verification harness, not by prose instructions.
 
-This is a whole-repo, multi-session rewrite. Run it only on an explicit request that names or implies one repo. For lighter onboarding or fixing what makes agent sessions stumble without a full rewrite, read [agent-setup.md](references/agent-setup.md).
+This is a whole-repo, multi-session rewrite. Run it only on an explicit request that names or implies one repo. For lighter onboarding or fixing what makes agent sessions stumble without a full rewrite, tell the user to run /agent-setup.
 
 ## Preflight
 
