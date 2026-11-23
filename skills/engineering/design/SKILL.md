@@ -1,15 +1,11 @@
 ---
 name: design
-description: Architect deep modules, maintain domain models (CONTEXT.md and docs/adr/), build throwaway prototypes, and slice settled decisions into TDD specs and tickets. Use when shaping interfaces, refactoring shallow modules, resolving ADRs, or authoring vertical-slice specs and tickets. Not for bug diagnosis (use debug) or UI/visual/motion craft (use ui-design).
+description: Architect deep modules, maintain domain models (CONTEXT.md and docs/adr/), and build throwaway prototypes. Use when shaping interfaces, refactoring shallow modules, or resolving ADRs. Not for bug diagnosis (use debug) or UI/visual/motion craft (use ui-design).
 ---
 
 # Design
 
 Build **deep modules** behind clean **seams**, keep the codebase garden weeded, and anchor vocabulary in `CONTEXT.md` and `docs/adr/`.
-
-## Companion Workflows
-
-- **Tracer-bullet specs, tickets, and TDD slices**: read [spec-build.md](references/spec-build.md) once decisions are settled and ready to slice into `.scratch/<feature>/` tickets.
 
 ## Domain Context First
 

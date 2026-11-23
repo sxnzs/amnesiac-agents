@@ -129,15 +129,15 @@ class CheckSkillsTests(unittest.TestCase):
             (skill / "references" / "guide.md").write_text(
                 "# Guide\n\n"
                 "Run next step.\n"
-                "Inline `use spec-build` is ignored.\n"
-                "```\nuse spec-build\n```\n"
-                "Prose use spec-build is flagged.\n",
+                "Inline `use write-swift` is ignored.\n"
+                "```\nuse write-swift\n```\n"
+                "Prose use write-swift is flagged.\n",
                 encoding="utf-8",
             )
             errors = validate_skills(skills_dir, None)
             self.assertEqual(
                 errors,
-                [f"{skill / 'references' / 'guide.md'}:8: stale standalone skill reference 'use spec-build'"],
+                [f"{skill / 'references' / 'guide.md'}:8: stale standalone skill reference 'use write-swift'"],
             )
 
     def test_symlink_check_missing_mismatch_and_broken(self) -> None:

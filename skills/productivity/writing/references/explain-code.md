@@ -56,7 +56,7 @@ blocks; do the work inline.
 - The code misbehaves -> suggest **debug**
 - The answer lives outside the repo -> run **diff-review** (`diff-review/references/handoff.md`)
 - The rationale decides an open choice -> Call the Skill tool with "grill".
-- A change is planned on what was explained -> suggest **design** (`design/references/spec-build.md`)
+- A change is planned on what was explained -> tell the user to run /spec-build
 - The structure, not the understanding, is the problem -> suggest **design**
 - The reader must learn it, not just read it -> read [teach.md](teach.md)
 - The explanation should be kept as documentation -> follow [SKILL.md](../SKILL.md)

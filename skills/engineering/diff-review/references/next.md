@@ -29,7 +29,7 @@ blocks; do the work inline.
 - A hunch, goal or unsettled outcome with no shared picture yet -> suggest **grill**
 - A decision waits on a fact outside the project -> suggest **diff-review** (`diff-review/references/handoff.md`)
 - The open question is how it looks, works on screen, or animates -> suggest **ui-design** (`visual-design.md` or `motion-design.md` as needed)
-- An agreed plan fits one session and is ready for TDD slices -> suggest **design** (`design/references/spec-build.md`)
+- An agreed plan fits one session and is ready for TDD slices -> tell the user to run /spec-build
 - Repetitive multi-file code or multi-section Spanish/prose can be handed to a fast model -> suggest **prewalk**
 - Something is broken, slow or failing -> suggest **debug**
 - Existing code is painful to change and no direction is agreed -> suggest **design**

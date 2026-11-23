@@ -38,7 +38,8 @@ After install: open Codex once and approve the hook in `/hooks`. Restart any run
 * `bonsai`: whole-repo refactor in five gated phases so boundaries, bans, and verification are enforced by tools instead of prose, plus lightweight repo onboarding (`references/agent-setup.md`).
 * `debug`: empirical root-cause diagnosis and git merge/rebase conflict resolution.
 * `verify-artifacts`: Layer 3 runtime, browser, CLI, and visual verification artifacts and done-checking claimed work.
-* `design`: deep modules, domain models (`CONTEXT.md`, `docs/adr/`), throwaway prototypes, and tracer-bullet TDD specs/tickets (`references/spec-build.md`).
+* `design`: deep modules, domain models (`CONTEXT.md`, `docs/adr/`), and throwaway prototypes.
+* `spec-build`: turn settled decisions into local specs, wayfinding maps, and vertical TDD slices.
 * `grill`: decision-tree design interviews to stress-test ideas and settle requirements.
 * `diff-review`: artifact-first code review, concise PR summaries, retros, shipping across repos (`references/ship.md`), cross-session handoffs and setup wizards (`references/handoff.md`), and recommending one next step (`references/next.md`). Named so it does not shadow Claude Code's built-in `/code-review`.
 * `jev-search`: web search ranked and best-picked by TypeSafe Jev (`jev_search.py`).

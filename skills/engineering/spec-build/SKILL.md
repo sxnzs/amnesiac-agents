@@ -1,6 +1,10 @@
-# Spec & Build
+---
+name: spec-build
+description: Turn settled decisions into local specs, wayfinding maps, and vertical TDD slices.
+disable-model-invocation: true
+---
 
-Read when turning settled decisions into a spec, charting a multi-session wayfinding map, breaking work into vertical slices, or building features test-first.
+# Spec & Build
 
 Turn settled ideas into local markdown specs/tickets under `.scratch/<feature>/` and deliver them in vertical test-first slices gated by the repo's deterministic checks.
 

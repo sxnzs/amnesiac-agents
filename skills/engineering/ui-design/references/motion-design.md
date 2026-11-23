@@ -49,7 +49,7 @@ once the deliverable is final and never continues unasked. A missing skill never
 blocks; do the work inline.
 
 - The motion is part of an unsettled flow -> follow [SKILL.md](../SKILL.md)
-- The settled motion is ready to build -> suggest **design** (`design/references/spec-build.md`)
+- The settled motion is ready to build -> tell the user to run /spec-build
 - The question is the look, not the movement -> read [visual-design.md](visual-design.md)
 - A rapid-toggle or interruption bug has an unknown cause -> suggest **debug**
 - The motion change is finished -> suggest **diff-review**

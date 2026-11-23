@@ -33,7 +33,6 @@ RETIRED_SKILLS = (
     "notion-workspace",
     "ship",
     "skill-hygiene",
-    "spec-build",
     "teach",
     "terminal-look",
     "visual-design",
