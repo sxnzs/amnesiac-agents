@@ -13,6 +13,7 @@ import re
 import sys
 from pathlib import Path
 
+BUCKETS = ("engineering", "productivity", "in-progress")
 SLUG_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 MD_LINK_RE = re.compile(r"!?\[[^\]]*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
 FENCE_RE = re.compile(r"^\s*(`{3,}|~{3,})")
@@ -119,20 +120,43 @@ def check_ghost_skills(md_path: Path, errors: list[str]) -> None:
             )
 
 
-def validate_skills(skills_dir: Path, check_symlinks: Path | None) -> list[str]:
+def discover_skills(skills_dir: Path) -> tuple[list[tuple[str, Path]], list[str]]:
+    """Discover skills at skills/<bucket>/<name>/ and detect duplicates."""
     errors: list[str] = []
-    if not skills_dir.is_dir():
-        return [f"skills directory not found: {skills_dir}"]
+    discovered: list[tuple[str, Path]] = []
+    seen: dict[str, Path] = {}
 
-    skill_dirs = sorted(p for p in skills_dir.iterdir() if p.is_dir() and not p.name.startswith("."))
-    if not skill_dirs:
-        return [f"no skill directories found in {skills_dir}"]
+    if not skills_dir.is_dir():
+        return [], [f"skills directory not found: {skills_dir}"]
+
+    bucket_dirs = sorted(p for p in skills_dir.iterdir() if p.is_dir() and not p.name.startswith("."))
+    for bucket_dir in bucket_dirs:
+        if bucket_dir.name not in BUCKETS:
+            errors.append(f"unknown skill bucket: {bucket_dir}")
+            continue
+        for skill_dir in sorted(p for p in bucket_dir.iterdir() if p.is_dir() and not p.name.startswith(".")):
+            if skill_dir.name in seen:
+                errors.append(f"duplicate skill name {skill_dir.name!r}: {seen[skill_dir.name]} and {skill_dir}")
+            else:
+                seen[skill_dir.name] = skill_dir
+            discovered.append((bucket_dir.name, skill_dir))
+
+    if not discovered and not errors:
+        errors.append(f"no skill directories found in {skills_dir}")
+
+    return discovered, errors
+
+
+def validate_skills(skills_dir: Path, check_symlinks: Path | None) -> list[str]:
+    discovered, errors = discover_skills(skills_dir)
+    if not skills_dir.is_dir():
+        return errors
 
     for stray in skills_dir.rglob("*"):
         if stray.name in ("__pycache__", ".DS_Store", ".ruff_cache"):
             errors.append(f"stray artifact in skills tree: {stray}")
 
-    for skill_dir in skill_dirs:
+    for _bucket, skill_dir in discovered:
         skill_md = skill_dir / "SKILL.md"
         if not skill_md.is_file():
             errors.append(f"{skill_dir}: missing SKILL.md")
@@ -205,7 +229,7 @@ def validate_skills(skills_dir: Path, check_symlinks: Path | None) -> list[str]:
         if not check_symlinks.is_dir():
             errors.append(f"symlink directory not found: {check_symlinks}")
         else:
-            expected = {d.name: d.resolve() for d in skill_dirs}
+            expected = {d.name: d.resolve() for bucket, d in discovered if bucket != "in-progress"}
             for name, target in expected.items():
                 link = check_symlinks / name
                 if not link.exists():
@@ -235,12 +259,9 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
 
+    discovered, _ = discover_skills(args.skills_dir)
     errors = validate_skills(args.skills_dir, args.check_links)
-    skill_count = (
-        sum(1 for p in args.skills_dir.iterdir() if p.is_dir() and not p.name.startswith("."))
-        if args.skills_dir.is_dir()
-        else 0
-    )
+    skill_count = len(discovered)
     if errors:
         for err in errors:
             print(f"ERROR: {err}", file=sys.stderr)

@@ -40,10 +40,18 @@ want() {  # want <host> <binary> <config dir>
 link() {  # link <source in kit> <destination>
   local src="$1" dst="$2"
   if [ -L "$dst" ] && [ "$(readlink "$dst")" = "$src" ]; then say "  ok        $dst"; return; fi
-  local backup=""
-  { [ -e "$dst" ] || [ -L "$dst" ]; } && backup="$dst.bak.$STAMP"
-  if [ "$DRY" = 1 ]; then say "  would link $dst${backup:+ (backup existing)}"; return; fi
+  local replace_kit=0 backup=""
+  if [ -L "$dst" ] && [[ "$(readlink "$dst")" == "$KIT"* ]]; then
+    replace_kit=1
+  elif [ -e "$dst" ] || [ -L "$dst" ]; then
+    backup="$dst.bak.$STAMP"
+  fi
+  if [ "$DRY" = 1 ]; then
+    if [ "$replace_kit" = 1 ]; then say "  would relink $dst"; else say "  would link $dst${backup:+ (backup existing)}"; fi
+    return
+  fi
   mkdir -p "$(dirname "$dst")"
+  if [ "$replace_kit" = 1 ]; then rm "$dst"; fi
   if [ -n "$backup" ]; then mv "$dst" "$backup"; say "  backup    $dst -> $backup"; fi
   ln -s "$src" "$dst"; say "  linked    $dst"
 }
@@ -73,7 +81,16 @@ place() { if [ "$UNINSTALL" = 1 ]; then unlink_kit "$2"; else link "$1" "$2"; fi
 jmerge() { python3 "$KIT/scripts/jsonmerge.py" "$([ "$UNINSTALL" = 1 ] && echo unmerge || echo merge)" "$1" "$2" $DRYFLAG; }
 
 link_skills() {  # link_skills <skills dir>
-  for s in "$KIT"/skills/*/; do s="${s%/}"; place "$s" "$1/$(basename "$s")"; done
+  local bucket s
+  for bucket in "$KIT"/skills/*/; do
+    [ -d "$bucket" ] || continue
+    [ "$(basename "$bucket")" = "in-progress" ] && continue
+    for s in "$bucket"*/; do
+      [ -d "$s" ] || continue
+      s="${s%/}"
+      place "$s" "$1/$(basename "$s")"
+    done
+  done
 }
 
 # ---------------------------------------------------------------- shared

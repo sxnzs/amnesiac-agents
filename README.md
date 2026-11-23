@@ -25,7 +25,7 @@ After install: open Codex once and approve the hook in `/hooks`. Restart any run
 | Primitive | Source in kit | Claude Code | Codex | OpenCode | Pi |
 |---|---|---|---|---|---|
 | Global instructions | `AGENTS.md` | `~/AGENTS.md` by walk up from any cwd under `~` (install adds a `~/.claude/CLAUDE.md` import only when that link is absent) | `~/.codex/AGENTS.md` | `opencode.json` `instructions`, else `~/.config/opencode/AGENTS.md` | `~/.pi/agent/AGENTS.md` |
-| Skills | `skills/*` | `~/.claude/skills/*` | `~/.agents/skills/*` | `~/.agents/skills/*` | `~/.agents/skills/*` |
+| Skills | `skills/<bucket>/*` | `~/.claude/skills/*` | `~/.agents/skills/*` | `~/.agents/skills/*` | `~/.agents/skills/*` |
 | Deny gate | `guard/policy.json` | hook runs `guard.py` | hook runs `guard.py` | plugin uses `core.mjs` | extension uses `core.mjs` |
 | Ask gate | `guard/policy.json` | same hook (`ask`) | `~/.codex/rules/agent-kit.rules` | plugin permission hook (`ask`), plus `permission` in `opencode.json` | extension confirm dialog |
 | Verifier subagent | `adapters/*` | `~/.claude/agents/verifier.md` | `~/.codex/agents/verifier.toml` | `~/.config/opencode/agents/verifier.md` | `/verify` runs a fresh `pi -p` |
@@ -73,4 +73,4 @@ Code mode is scanned as shell text so a nested `await tools.bash({ command: '...
 * In Claude Code, REA is not a user MCP server. Its 207 tools load only inside the `reverse-engineer` agent (`adapters/claude/agents/`), through inline `mcpServers`. That list must be an array, a map is silently ignored, and `--strict-mcp-config` turns it off.
 * Tools stay per host on purpose (MCP config formats differ). Add servers grouped by user intent, and keep each host under about 30 tool definitions loaded at once.
 * Project level: copy `AGENTS.md` into a repo root, and put repo skills in `.agents/skills/` (Codex, OpenCode, Pi) plus `.claude/skills/` (Claude Code). A symlink from one to the other works.
-* Host file paths were checked in October 2026. See `skills/agent-architecture/references/hosts.md`.
+* Host file paths were checked in October 2026. See `skills/engineering/agent-architecture/references/hosts.md`.

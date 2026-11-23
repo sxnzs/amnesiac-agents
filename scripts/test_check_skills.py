@@ -15,8 +15,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from check_skills import main, validate_skills  # noqa: E402
 
 
-def _write_valid_skill(root: Path, name: str = "demo-skill") -> Path:
-    skill = root / name
+def _write_valid_skill(root: Path, name: str = "demo-skill", bucket: str = "engineering") -> Path:
+    skill = root / bucket / name
     (skill / "references").mkdir(parents=True)
     (skill / "SKILL.md").write_text(
         f"---\nname: {name}\ndescription: Demo skill. Use when testing.\n---\n\n"
@@ -152,19 +152,29 @@ class CheckSkillsTests(unittest.TestCase):
             links_dir.mkdir()
             other_dir = Path(tmp) / "other"
             other_dir.mkdir()
-            _write_valid_skill(skills_dir, name="skill-a")
-            _write_valid_skill(skills_dir, name="skill-b")
+            _write_valid_skill(skills_dir, name="skill-a", bucket="engineering")
+            _write_valid_skill(skills_dir, name="skill-b", bucket="productivity")
+            _write_valid_skill(skills_dir, name="beta-skill", bucket="in-progress")
             (links_dir / "skill-a").symlink_to(other_dir)
             (links_dir / "dangling").symlink_to(Path(tmp) / "does-not-exist")
             errors = validate_skills(skills_dir, links_dir)
             self.assertEqual(
                 errors,
                 [
-                    f"link mismatch: {links_dir / 'skill-a'} -> {other_dir.resolve()} (expected {(skills_dir / 'skill-a').resolve()})",
+                    f"link mismatch: {links_dir / 'skill-a'} -> {other_dir.resolve()} (expected {(skills_dir / 'engineering' / 'skill-a').resolve()})",
                     f"missing link in {links_dir}: skill-b",
                     f"broken symlink in {links_dir}: {links_dir / 'dangling'}",
                 ],
             )
+
+    def test_duplicate_skill_name_across_buckets_rejected(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            skills_dir = Path(tmp) / "skills"
+            _write_valid_skill(skills_dir, name="dup-skill", bucket="engineering")
+            _write_valid_skill(skills_dir, name="dup-skill", bucket="productivity")
+            errors = validate_skills(skills_dir, None)
+            self.assertEqual(len(errors), 1, errors)
+            self.assertIn("duplicate skill name 'dup-skill'", errors[0])
 
 
 if __name__ == "__main__":
