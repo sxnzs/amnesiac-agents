@@ -15,14 +15,30 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from check_skills import main, validate_skills  # noqa: E402
 
 
-def _write_valid_skill(root: Path, name: str = "demo-skill", bucket: str = "engineering") -> Path:
+def _write_valid_skill(
+    root: Path,
+    name: str = "demo-skill",
+    bucket: str = "engineering",
+    *,
+    user_invoked: bool = False,
+) -> Path:
     skill = root / bucket / name
     (skill / "references").mkdir(parents=True)
+    (skill / "agents").mkdir(parents=True)
+    if user_invoked:
+        fm = f"---\nname: {name}\ndescription: Run the demo workflow.\ndisable-model-invocation: true\n---\n\n"
+        twin = (
+            f"interface:\n  display_name: {name}\n  short_description: Run the demo workflow.\n"
+            "policy:\n  allow_implicit_invocation: false\n"
+        )
+    else:
+        fm = f"---\nname: {name}\ndescription: Demo skill. Use when testing.\n---\n\n"
+        twin = f"interface:\n  display_name: {name}\n  short_description: Demo skill.\n"
     (skill / "SKILL.md").write_text(
-        f"---\nname: {name}\ndescription: Demo skill. Use when testing.\n---\n\n"
-        "# Demo\n\nSee [guide](references/guide.md).\n",
+        f"{fm}# Demo\n\nSee [guide](references/guide.md).\n",
         encoding="utf-8",
     )
+    (skill / "agents" / "openai.yaml").write_text(twin, encoding="utf-8")
     (skill / "references" / "guide.md").write_text("# Guide\n\nDetails.\n", encoding="utf-8")
     (skill / "evals.md").write_text(
         "# Evals\n\nMust trigger:\n- a\n\nMust not trigger:\n- b\n\nEdge:\n- c\n",
@@ -58,12 +74,13 @@ class CheckSkillsTests(unittest.TestCase):
                 encoding="utf-8",
             )
             errors = validate_skills(skills_dir, None)
-            self.assertEqual(len(errors), 5, errors)
-            self.assertIn("frontmatter keys", errors[0])
+            self.assertEqual(len(errors), 6, errors)
+            self.assertIn("invalid frontmatter keys", errors[0])
             self.assertIn("invalid skill slug", errors[1])
             self.assertIn("description exceeds 1024 chars", errors[2])
-            self.assertIn("limit < 500", errors[3])
-            self.assertIn("unreachable markdown file", errors[4])
+            self.assertIn("must include 'Use when'", errors[3])
+            self.assertIn("limit < 500", errors[4])
+            self.assertIn("unreachable markdown file", errors[5])
 
     def test_orphan_cycle_detected_by_reachability(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -85,7 +102,7 @@ class CheckSkillsTests(unittest.TestCase):
             skills_dir = Path(tmp) / "skills"
             skill = _write_valid_skill(skills_dir)
             (skill / "SKILL.md").write_text(
-                "---\nname: demo-skill\ndescription: Demo.\n---\n\n"
+                "---\nname: demo-skill\ndescription: Demo. Use when testing.\n---\n\n"
                 "See [missing](references/missing.md) and [guide](references/guide.md).\n",
                 encoding="utf-8",
             )
@@ -175,6 +192,67 @@ class CheckSkillsTests(unittest.TestCase):
             errors = validate_skills(skills_dir, None)
             self.assertEqual(len(errors), 1, errors)
             self.assertIn("duplicate skill name 'dup-skill'", errors[0])
+
+    def test_valid_user_invoked_and_quoted_colon(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            skills_dir = Path(tmp) / "skills"
+            _write_valid_skill(skills_dir, name="u-skill", user_invoked=True)
+            skill = _write_valid_skill(skills_dir, name="m-skill")
+            (skill / "SKILL.md").write_text(
+                '---\nname: m-skill\ndescription: "Demo: details. Use when testing."\nargument-hint: "[path]"\n---\n\n'
+                "# Demo\n\nSee [guide](references/guide.md).\n",
+                encoding="utf-8",
+            )
+            self.assertEqual(validate_skills(skills_dir, None), [])
+
+    def test_unquoted_colon_and_indicator_rejected(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            skills_dir = Path(tmp) / "skills"
+            skill = _write_valid_skill(skills_dir, name="bad-quote")
+            (skill / "SKILL.md").write_text(
+                "---\nname: bad-quote\ndescription: Demo: details. Use when testing.\nargument-hint: [path]\n---\n\n"
+                "# Demo\n\nSee [guide](references/guide.md).\n",
+                encoding="utf-8",
+            )
+            errors = validate_skills(skills_dir, None)
+            self.assertEqual(len(errors), 2, errors)
+            self.assertIn("frontmatter 'description' must be quoted", errors[0])
+            self.assertIn("frontmatter 'argument-hint' must be quoted", errors[1])
+
+    def test_user_invoked_description_rules(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            skills_dir = Path(tmp) / "skills"
+            skill = _write_valid_skill(skills_dir, name="bad-user", user_invoked=True)
+            long_two = ("A" * 150) + ". Use when doing stuff."
+            (skill / "SKILL.md").write_text(
+                f"---\nname: bad-user\ndescription: {long_two}\ndisable-model-invocation: true\n---\n\n"
+                "# Demo\n\nSee [guide](references/guide.md).\n",
+                encoding="utf-8",
+            )
+            errors = validate_skills(skills_dir, None)
+            self.assertEqual(len(errors), 3, errors)
+            self.assertIn("exceeds 160 chars", errors[0])
+            self.assertIn("must not contain 'Use when'", errors[1])
+            self.assertIn("must be one sentence", errors[2])
+
+    def test_mismatched_codex_twin_rejected(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            skills_dir = Path(tmp) / "skills"
+            u_skill = _write_valid_skill(skills_dir, name="u-mismatch", user_invoked=True)
+            (u_skill / "agents" / "openai.yaml").write_text(
+                "interface:\n  display_name: U\n  short_description: Short.\n",
+                encoding="utf-8",
+            )
+            m_skill = _write_valid_skill(skills_dir, name="m-mismatch", user_invoked=False)
+            (m_skill / "agents" / "openai.yaml").write_text(
+                "interface:\n  display_name: M\n  short_description: Short.\n"
+                "policy:\n  allow_implicit_invocation: false\n",
+                encoding="utf-8",
+            )
+            errors = validate_skills(skills_dir, None)
+            self.assertEqual(len(errors), 2, errors)
+            self.assertIn("model-invoked skill must not set policy.allow_implicit_invocation: false", errors[0])
+            self.assertIn("user-invoked skill must set policy.allow_implicit_invocation: false", errors[1])
 
 
 if __name__ == "__main__":

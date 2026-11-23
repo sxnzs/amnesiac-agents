@@ -1,6 +1,7 @@
 ---
 name: prewalk
-description: Seed a fast commodity worker (such as DeepSeek V4.1 Flash 1017 or GLM Flash) by having a stronger model land the first real vertical slice or opening section and hand off the live trajectory plus a deterministic check gate. Use when running /prewalk, delegating multi-file code implementation or multi-section Spanish and human-facing writing to a fast model, or improving output quality on Flash-tier models without bloating prompts. Not for single-file quick edits, pure architecture with no repetitive tail (use design), or standalone prose editing without handoff (use writing).
+description: Land the first real slice or opening section and hand off the live trajectory and check gate to a fast worker.
+disable-model-invocation: true
 ---
 
 # Prewalk

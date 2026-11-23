@@ -1,6 +1,7 @@
 ---
 name: ambition-amplifier
-description: Push a task higher on Altitude, Depth, and Range using real tools, raw data, and an outside judge. Use only when the user explicitly invokes it by name (/ambition-amplifier, 'amplify this', 'ambition amplifier'). Never trigger automatically on ordinary tasks.
+description: Push a task higher on Altitude, Depth, and Range using real tools, raw data, and an outside judge.
+disable-model-invocation: true
 ---
 
 # Ambition Amplifier

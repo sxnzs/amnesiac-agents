@@ -14,7 +14,10 @@ import sys
 from pathlib import Path
 
 BUCKETS = ("engineering", "productivity", "in-progress")
+ALLOWED_FM_KEYS = frozenset({"name", "description", "disable-model-invocation", "argument-hint"})
+YAML_INDICATOR_CHARS = frozenset("&*!|>'\"%@`[{?:,-#")
 SLUG_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+MULTI_SENTENCE_RE = re.compile(r"[.!?]\s+[A-Z]")
 MD_LINK_RE = re.compile(r"!?\[[^\]]*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
 FENCE_RE = re.compile(r"^\s*(`{3,}|~{3,})")
 INLINE_CODE_RE = re.compile(r"`[^`]+`")
@@ -62,6 +65,38 @@ def strip_fenced_blocks(text: str) -> list[tuple[int, str]]:
         if in_fence is None:
             out.append((idx, line))
     return out
+
+
+def is_quoted_yaml(val: str) -> bool:
+    return len(val) >= 2 and ((val[0] == '"' and val[-1] == '"') or (val[0] == "'" and val[-1] == "'"))
+
+
+def unquote_yaml(val: str) -> str:
+    if len(val) >= 2 and val[0] == '"' and val[-1] == '"':
+        return val[1:-1].replace('\\"', '"').replace("\\\\", "\\")
+    if len(val) >= 2 and val[0] == "'" and val[-1] == "'":
+        return val[1:-1].replace("''", "'")
+    return val
+
+
+def parse_openai_yaml(path: Path) -> dict[str, dict[str, str]] | None:
+    """Parse minimal two-level agents/openai.yaml (interface, policy)."""
+    data: dict[str, dict[str, str]] = {}
+    section: str | None = None
+    for raw in path.read_text(encoding="utf-8").splitlines():
+        if not raw.strip() or raw.lstrip().startswith("#"):
+            continue
+        if not raw[0].isspace():
+            if not raw.rstrip().endswith(":"):
+                return None
+            section = raw.rstrip()[:-1].strip()
+            data.setdefault(section, {})
+        else:
+            if section is None or ":" not in raw:
+                return None
+            key, val = raw.strip().split(":", 1)
+            data[section][key.strip()] = unquote_yaml(val.strip())
+    return data
 
 
 def parse_frontmatter(text: str) -> tuple[dict[str, str] | None, int]:
@@ -164,25 +199,79 @@ def validate_skills(skills_dir: Path, check_symlinks: Path | None) -> list[str]:
 
         text = skill_md.read_text(encoding="utf-8")
         fm, body_lines = parse_frontmatter(text)
+        is_user_invoked = False
         if fm is None:
             errors.append(f"{skill_md}: missing or malformed YAML frontmatter")
         else:
             keys = set(fm.keys())
-            if keys != {"name", "description"}:
-                errors.append(f"{skill_md}: frontmatter keys must be exactly name and description, got {sorted(keys)}")
+            unknown_keys = sorted(keys - ALLOWED_FM_KEYS)
+            missing_keys = sorted({"name", "description"} - keys)
+            if unknown_keys or missing_keys:
+                errors.append(
+                    f"{skill_md}: invalid frontmatter keys (unknown={unknown_keys}, missing={missing_keys})"
+                )
+            for key, raw_val in fm.items():
+                if not is_quoted_yaml(raw_val):
+                    if ": " in raw_val or (raw_val and raw_val[0] in YAML_INDICATOR_CHARS):
+                        errors.append(
+                            f"{skill_md}: frontmatter {key!r} must be quoted (contains ': ' or starts with YAML indicator)"
+                        )
             name_val = fm.get("name", "")
-            if name_val.startswith(('"', "'")) or name_val.endswith(('"', "'")):
+            if is_quoted_yaml(name_val):
                 errors.append(f"{skill_md}: unquote frontmatter name ({name_val})")
-                name_val = name_val.strip("\"'")
+                name_val = unquote_yaml(name_val)
             if name_val != skill_dir.name:
                 errors.append(f"{skill_md}: name {name_val!r} != folder {skill_dir.name!r}")
             if not SLUG_RE.match(name_val) or len(name_val) > 64:
                 errors.append(f"{skill_md}: invalid skill slug {name_val!r}")
-            desc = fm.get("description", "")
+
+            dmi_raw = fm.get("disable-model-invocation")
+            if dmi_raw is not None:
+                if dmi_raw != "true":
+                    errors.append(
+                        f"{skill_md}: disable-model-invocation must be true (omit key for model-invoked skills)"
+                    )
+                else:
+                    is_user_invoked = True
+
+            desc = unquote_yaml(fm.get("description", ""))
             if not desc:
                 errors.append(f"{skill_md}: empty description")
-            elif len(desc) > 1024:
-                errors.append(f"{skill_md}: description exceeds 1024 chars ({len(desc)})")
+            elif is_user_invoked:
+                if len(desc) > 160:
+                    errors.append(f"{skill_md}: user-invoked description exceeds 160 chars ({len(desc)})")
+                if "use when" in desc.lower():
+                    errors.append(f"{skill_md}: user-invoked description must not contain 'Use when'")
+                if MULTI_SENTENCE_RE.search(desc):
+                    errors.append(f"{skill_md}: user-invoked description must be one sentence")
+            else:
+                if len(desc) > 1024:
+                    errors.append(f"{skill_md}: description exceeds 1024 chars ({len(desc)})")
+                if "use when" not in desc.lower():
+                    errors.append(f"{skill_md}: model-invoked description must include 'Use when'")
+
+        openai_yaml = skill_dir / "agents" / "openai.yaml"
+        if not openai_yaml.is_file():
+            errors.append(f"{skill_dir}: missing agents/openai.yaml")
+        else:
+            twin = parse_openai_yaml(openai_yaml)
+            if twin is None:
+                errors.append(f"{openai_yaml}: malformed YAML")
+            else:
+                iface = twin.get("interface", {})
+                if not iface.get("display_name"):
+                    errors.append(f"{openai_yaml}: missing interface.display_name")
+                if not iface.get("short_description"):
+                    errors.append(f"{openai_yaml}: missing interface.short_description")
+                allow_implicit = twin.get("policy", {}).get("allow_implicit_invocation")
+                if is_user_invoked and allow_implicit != "false":
+                    errors.append(
+                        f"{openai_yaml}: user-invoked skill must set policy.allow_implicit_invocation: false"
+                    )
+                if not is_user_invoked and allow_implicit == "false":
+                    errors.append(
+                        f"{openai_yaml}: model-invoked skill must not set policy.allow_implicit_invocation: false"
+                    )
 
         if body_lines >= 500:
             errors.append(f"{skill_md}: body has {body_lines} lines (limit < 500)")

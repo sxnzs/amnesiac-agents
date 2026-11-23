@@ -1,6 +1,6 @@
 ---
 name: jev-search
-description: Search the web where result relevance matters, ranked by TypeSafe Jev. Use when the user says jev search or search with jev, or when a plain lookup is not enough: source picking, dedupe, relevance scores, or filtering out off-topic hits. Not for code-base search or for logged-in pages.
+description: "Search the web where result relevance matters, ranked by TypeSafe Jev. Use when the user says jev search or search with jev, or when a plain lookup is not enough: source picking, dedupe, relevance scores, or filtering out off-topic hits. Not for code-base search or for logged-in pages."
 ---
 
 # Jev search

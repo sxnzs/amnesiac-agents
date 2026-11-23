@@ -1,6 +1,7 @@
 ---
 name: bonsai
-description: Refactor a whole repo in five gated phases so boundaries, footgun bans, security sinks and dead code are enforced by the compiler, linter and a scripts/verify harness instead of prose, or onboard a repo so agents work and prove changes reliably. Use when the user runs /bonsai, asks to harden a repo, make a codebase deterministic, move AGENTS.md rules into lint rules, or fix what makes agent sessions stumble. Not for refactoring one module or interface (use design) or diagnosing a single bug (use debug).
+description: Refactor a whole repo in five gated phases so boundaries, bans, and checks live in tools instead of prose.
+disable-model-invocation: true
 ---
 
 # Bonsai
