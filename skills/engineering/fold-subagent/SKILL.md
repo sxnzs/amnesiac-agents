@@ -1,12 +1,16 @@
-# Fold a subagent into the main loop
+---
+name: fold-subagent
+description: Fold an unnecessary subagent, router, or specialist into skills and tools in the main loop.
+disable-model-invocation: true
+---
 
-Read when consolidating subagents, routers, or specialist agents into skills and tools, building a first end-to-end eval set, or comparing folded vs kept versions.
+# Fold a subagent into the main loop
 
 Never fold without an eval. Never fold more than one subagent per change.
 
 ## Step 1. Build the eval first
 
-1. Start with 10 golden tasks. Use [eval-template.jsonl](../assets/eval-template.jsonl) as the schema.
+1. Start with 10 golden tasks. Use [eval-template.jsonl](assets/eval-template.jsonl) as the schema.
 2. Cover every chain of agents that runs together in production (for example "order lookup then shipping date").
 3. Cover every rule the agent must not break.
 4. Grade the final message with a rubric first. While an orchestrator exists, also record routing accuracy. After a fold, record whether the right skill loaded or the right tool was called.

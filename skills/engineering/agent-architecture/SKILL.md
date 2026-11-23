@@ -1,6 +1,6 @@
 ---
 name: agent-architecture
-description: Design, review, or simplify an AI agent or harness, fold unnecessary subagents into a single loop, and audit or prune skills, tool descriptions, and system prompts. Use when deciding whether to keep subagents or pipelines, folding a subagent into skills/tools, writing or auditing SKILL.md files, or diagnosing why an agent is slow or bloated.
+description: Design, review, or simplify an AI agent or harness, and audit or prune skills, tool descriptions, and system prompts. Use when deciding whether to keep subagents or pipelines, writing or auditing SKILL.md files, or diagnosing why an agent is slow or bloated.
 ---
 
 # Agent architecture
@@ -9,7 +9,6 @@ Default design: one model, one context window, an open tool loop, and context lo
 
 ## Companion Workflows
 
-- **Fold a subagent into skills and tools (eval-driven)**: read [fold-subagent.md](references/fold-subagent.md).
 - **Create, audit, deduplicate, or prune skills and prompts**: read [skill-hygiene.md](references/skill-hygiene.md).
 
 ## Inverse Trust Pyramid & Garden discipline
@@ -61,5 +60,5 @@ Split by context boundary (independent research, clean interfaces, black-box ver
 ## How to run a review
 
 1. Inventory every prompt, agent, skill, tool, hook, and eval with owner and traffic; map each to a primitive and trust layer.
-2. Flag subagents failing the three conditions for [fold-subagent.md](references/fold-subagent.md); move enforceable rules down from Layer 4 prose to Layers 1 to 3.
+2. Flag subagents failing the three conditions (tell the user to run /fold-subagent); move enforceable rules down from Layer 4 prose to Layers 1 to 3.
 3. Report as a table (item, current primitive/layer, target, reason, risk), then the first single change and eval to judge it. Measure, change one thing, keep what holds up.
