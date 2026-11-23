@@ -57,5 +57,5 @@ blocks; do the work inline.
 
 - The user wants a decision made, not explained -> Call the Skill tool with "grill".
 - The topic is a fact to look up -> tell the user to run /handoff
-- The topic is this codebase -> read [explain-code.md](explain-code.md)
+- The topic is this codebase -> Call the Skill tool with "explain-code".
 - The learner is ready to build -> tell the user to run /spec-build

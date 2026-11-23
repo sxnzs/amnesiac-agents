@@ -1,6 +1,9 @@
-# Explain Code
+---
+name: explain-code
+description: Give the reader a working mental model of code and the evidence behind why it was built that way. Use when asked how or why code works, or where something should live in a codebase.
+---
 
-Read when asked how or why code works, or where something should live in a codebase.
+# Explain Code
 
 Give the reader a working mental model of this code, and when asked, the forces
 that shaped it. Explain; do not change anything.
@@ -21,7 +24,7 @@ was searched and not found.
   it, what each stage owns, where data changes shape, where decisions branch.
   Name the files and functions. A map of every file is not an explanation, and
   neither is annotated source.
-- Pick the smallest [view](explain-code/views.md) that makes the point, such as
+- Pick the smallest [view](references/views.md) that makes the point, such as
   pseudocode, a call tree or a diagram, and keep prose short. When the reader
   says it did not land, change the angle, not the volume.
 - For "where should this live" or "which layer owns this", read the dependency
@@ -31,7 +34,7 @@ was searched and not found.
   blame and `git log --follow`, then the PRs, reviews, issues, comments, tests
   and docs they point to; use chat, incident or analytics tools only when they
   are connected and the code looks defensive or number-driven. Follow the
-  [evidence ladder](explain-code/why-evidence.md): claim only the tier the sources
+  [evidence ladder](references/why-evidence.md): claim only the tier the sources
   support, and report a null result as a result.
 - A large subsystem may be split into independent slices and read in parallel
   when the host supports it; keep summaries, not raw files, in the main thread.
@@ -58,5 +61,5 @@ blocks; do the work inline.
 - The rationale decides an open choice -> Call the Skill tool with "grill".
 - A change is planned on what was explained -> tell the user to run /spec-build
 - The structure, not the understanding, is the problem -> suggest **design**
-- The reader must learn it, not just read it -> read [teach.md](teach.md)
-- The explanation should be kept as documentation -> follow [SKILL.md](../SKILL.md)
+- The reader must learn it, not just read it -> tell the user to run /teach
+- The explanation should be kept as documentation -> Call the Skill tool with "writing".

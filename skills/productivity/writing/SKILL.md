@@ -1,6 +1,6 @@
 ---
 name: writing
-description: Writing workflow from raw fragments through grounded beats to shaped prose, plus evidence-backed code explanations and practice-based teaching. Use when drafting or polishing essays, docs, READMEs, or agent instructions, explaining how or why code works, or teaching a concept through practice. Not for PR summaries or retros (use diff-review).
+description: Writing workflow from raw fragments through grounded beats to shaped prose, plus practice-based teaching. Use when drafting or polishing essays, docs, READMEs, or agent instructions, or teaching a concept through practice. Not for PR summaries or retros (use diff-review).
 ---
 
 # Writing
@@ -9,7 +9,6 @@ Take an essay, post, or technical piece from raw fragments to finished prose wit
 
 ## Companion Workflows
 
-- **Explain how code works with evidence**: read [explain-code.md](references/explain-code.md).
 - **Teach a concept through practice**: read [teach.md](references/teach.md).
 
 ## 1. Explore: Raw Fragments (No Structure Yet)

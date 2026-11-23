@@ -25,7 +25,6 @@ INLINE_CODE_RE = re.compile(r"`[^`]+`")
 # Skills retired or absorbed into references/ during the 26->10 consolidation.
 RETIRED_SKILLS = (
     "agent-setup",
-    "explain-code",
     "fold-subagent",
     "motion-design",
     "notion-workspace",
