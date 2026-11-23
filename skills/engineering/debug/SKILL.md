@@ -1,15 +1,11 @@
 ---
 name: debug
-description: Diagnose hard bugs or performance regressions, resolve git merge or rebase conflicts, and produce Layer 3 runtime, browser, CLI, and visual verification artifacts. Use when something is broken, throwing, flaky, or slow, resolving git conflicts, or proving live behavior after UI, route, API, or CLI changes. Not for greenfield architecture or specs (use design).
+description: Diagnose hard bugs or performance regressions and resolve git merge or rebase conflicts. Use when something is broken, throwing, flaky, or slow, or when resolving git conflicts. Not for greenfield architecture or specs (use design).
 ---
 
 # Debug
 
-Find root causes empirically, resolve git conflicts without guesswork, and prove live behavior with Layer 3 verification artifacts.
-
-## Companion Workflow
-
-- **Live runtime, browser, CLI, visual artifacts, or done-checking claimed work**: read [verify-artifacts.md](references/verify-artifacts.md).
+Find root causes empirically and resolve git conflicts without guesswork.
 
 ## Root-Cause Diagnosis Loop
 

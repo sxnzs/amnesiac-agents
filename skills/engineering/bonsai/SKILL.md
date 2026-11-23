@@ -63,7 +63,7 @@ This is a whole-repo, multi-session rewrite. Run it only on an explicit request 
    - executes end-to-end runtime checks (browser/CDP or CLI harness),
    - emits reviewable artifacts (screenshots, videos or state-transition logs) to `artifacts/verify/`, which must be git-ignored.
 3. Add property-based tests (or TLA+/Lean specs for critical state machines and algorithms) so core invariants are checked automatically.
-4. Follow the verify-artifacts workflow in **debug** (`debug/references/verify-artifacts.md`) for how to serve, drive, and capture.
+4. Call the Skill tool with "verify-artifacts". Follow it for how to serve, drive, and capture.
 5. **Exit gate:** `scripts/verify` exits 0 twice in a row and populates `artifacts/verify/`. Open the artifacts and confirm they show what they claim.
 
 ## Phase 5: Minimize prose instructions

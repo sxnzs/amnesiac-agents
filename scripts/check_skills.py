@@ -36,7 +36,6 @@ RETIRED_SKILLS = (
     "spec-build",
     "teach",
     "terminal-look",
-    "verify-artifacts",
     "visual-design",
     "write-swift",
 )

@@ -22,4 +22,4 @@ Turn settled ideas into local markdown specs/tickets under `.scratch/<feature>/`
 1. **Agree seams first**: confirm the public boundary under test before writing assertions (unit/integration tests at module seams; browser or end-to-end checks for UI behavior).
 2. **Red -> Green vertical cycles**: write one failing test at the seam, observe it fail, write the minimal code to pass it, then repeat. Do not batch all tests upfront (no horizontal slicing).
 3. **Avoid test anti-patterns**: never mock internal collaborators, never assert tautologies recomputed the same way as the implementation, and save refactoring for the review pass.
-4. **Gate before finishing**: run the repo's static checks, linters, typecheckers, and test suite (plus runtime/browser checks via `debug/references/verify-artifacts.md` for UI changes) and confirm every check passes.
+4. **Gate before finishing**: run the repo's static checks, linters, typecheckers, and test suite. For UI or live-surface changes, Call the Skill tool with "verify-artifacts". Confirm every check passes.

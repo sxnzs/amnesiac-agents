@@ -15,7 +15,7 @@ Verify with artifacts first, review diffs along independent axes, and promote re
 
 ## 1. Verification-Artifact-First Code Review
 
-1. **Inspect evidence before opinions**: require passing output from the repo's static checks/linters and tests, plus Layer 3 runtime evidence (screenshots, recordings, CLI traces, or property-test outputs via `debug/references/verify-artifacts.md`) for behavioral or UI changes.
+1. **Inspect evidence before opinions**: require passing output from the repo's static checks/linters and tests. For behavioral or UI changes, Call the Skill tool with "verify-artifacts". Require Layer 3 runtime evidence (screenshots, recordings, CLI traces, or property-test outputs).
 2. **Pin the diff**: resolve `git diff <base>...HEAD` and locate any originating spec, ADR, or ticket under `.scratch/`, `plans/`, or `docs/adr/`.
 3. **Run two independent review axes** (in parallel subagents for non-trivial diffs; never merge or rerank axes):
    - **Standards**: check repo `AGENTS.md`, `docs/adr/`, and Fowler smell baseline (Duplicated Code, Feature Envy, Data Clumps, Primitive Obsession, Repeated Switches, Shotgun Surgery, Divergent Change, Speculative Generality, Message Chains, Middle Man). Repo rules override the baseline; skip anything static checks/linters already enforce.

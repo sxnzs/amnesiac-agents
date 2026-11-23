@@ -35,7 +35,7 @@ blocks; do the work inline.
 - Existing code is painful to change and no direction is agreed -> suggest **design**
 - The code to change is not understood -> suggest **writing** (`writing/references/explain-code.md`)
 - Code changed and has not been read against intent and standards -> suggest **diff-review**
-- Work is reported done and its live evidence is unchecked -> suggest **debug** (`debug/references/verify-artifacts.md`)
+- Work is reported done and its live evidence is unchecked -> suggest **verify-artifacts**
 - Verified work is waiting to be committed and pushed -> suggest **diff-review** (`diff-review/references/ship.md`)
 - Verified work needs a PR summary or a retro -> suggest **diff-review**
 - Work must pass to another session or agent -> suggest **diff-review** (`diff-review/references/handoff.md`)

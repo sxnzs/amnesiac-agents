@@ -36,7 +36,8 @@ After install: open Codex once and approve the hook in `/hooks`. Restart any run
 * `agent-architecture`: design, review, or simplify an agent or harness, fold unnecessary subagents (`references/fold-subagent.md`), and audit or prune skills and prompts (`references/skill-hygiene.md`).
 * `ambition-amplifier`: explicit-only (`/ambition-amplifier`) lens to push a task higher on Altitude, Depth, and Range with real tools and an outside judge.
 * `bonsai`: whole-repo refactor in five gated phases so boundaries, bans, and verification are enforced by tools instead of prose, plus lightweight repo onboarding (`references/agent-setup.md`).
-* `debug`: empirical root-cause diagnosis, git merge/rebase conflict resolution, and Layer 3 runtime/browser/CLI verification artifacts (`references/verify-artifacts.md`).
+* `debug`: empirical root-cause diagnosis and git merge/rebase conflict resolution.
+* `verify-artifacts`: Layer 3 runtime, browser, CLI, and visual verification artifacts and done-checking claimed work.
 * `design`: deep modules, domain models (`CONTEXT.md`, `docs/adr/`), throwaway prototypes, and tracer-bullet TDD specs/tickets (`references/spec-build.md`).
 * `grill`: decision-tree design interviews to stress-test ideas and settle requirements.
 * `diff-review`: artifact-first code review, concise PR summaries, retros, shipping across repos (`references/ship.md`), cross-session handoffs and setup wizards (`references/handoff.md`), and recommending one next step (`references/next.md`). Named so it does not shadow Claude Code's built-in `/code-review`.

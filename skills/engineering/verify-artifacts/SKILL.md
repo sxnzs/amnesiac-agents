@@ -1,6 +1,9 @@
-# Verify Artifacts
+---
+name: verify-artifacts
+description: Produce Layer 3 runtime, browser, CLI, and visual verification artifacts, or done-check claimed work. Use when proving live behavior after UI, route, API, CLI, or host-config changes, or when asked if claimed work is actually done.
+---
 
-Read after UI, route, API, CLI, or host-config changes to verify live behavior with Layer 3 artifacts, or when asked if claimed work is actually done.
+# Verify Artifacts
 
 Produce inspectable Layer 3 verification evidence (screenshots, recordings, CLI traces, state diagrams, property-test outputs) from live execution rather than line-by-line diff guessing.
 

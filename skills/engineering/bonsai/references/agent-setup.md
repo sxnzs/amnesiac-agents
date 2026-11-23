@@ -56,6 +56,6 @@ blocks; do the work inline.
 
 - The instruction file's prose needs writing -> run **writing** (`writing/references/agent-facing.md`)
 - A tool or platform's behavior is unknown -> run **diff-review** (`diff-review/references/handoff.md`)
-- A verification loop or hook is built -> run **debug** (`debug/references/verify-artifacts.md`)
+- A verification loop or hook is built -> Call the Skill tool with "verify-artifacts".
 - A required behavior needs building test-first -> suggest **design** (`design/references/spec-build.md`)
 - The setup is done and needs a PR -> suggest **diff-review**
