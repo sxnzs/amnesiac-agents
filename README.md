@@ -41,7 +41,8 @@ After install: open Codex once and approve the hook in `/hooks`. Restart any run
 * `design`: deep modules, domain models (`CONTEXT.md`, `docs/adr/`), and throwaway prototypes.
 * `spec-build`: turn settled decisions into local specs, wayfinding maps, and vertical TDD slices.
 * `grill`: decision-tree design interviews to stress-test ideas and settle requirements.
-* `diff-review`: artifact-first code review, concise PR summaries, and retros. Named so it does not shadow Claude Code's built-in `/code-review`.
+* `diff-review`: artifact-first code review and concise PR summaries. Named so it does not shadow Claude Code's built-in `/code-review`.
+* `retro`: run a session retrospective and promote repeated corrections downward into deterministic checks.
 * `next`: read the current state of the work and recommend one concrete next step.
 * `handoff`: delegate primary-source research, write cross-session handoffs, and script human-only setup wizards.
 * `ship`: commit and push finished work cleanly across every touched repository.
