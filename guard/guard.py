@@ -136,8 +136,11 @@ HEX_TREE_RE = re.compile(r"^[0-9a-f]{40}(?:[0-9a-f]{24})?$")
 # grouping, comments outside quotes; expansion, substitution and escapes outside single quotes.
 UNMODELED_CHARS = set("$`\\\n\r;&|<>(){}#")
 DOUBLE_QUOTE_LIVE = set("$`\\")
-# Characters a pathspec or -C value may not hold: globs, brace or tilde expansion, pathspec magic.
-UNSAFE_PATH_CHARS = set("*?[]{}~!")
+# Characters a pathspec or -C value may not hold: bash and zsh globs, brace or tilde expansion.
+UNSAFE_PATH_CHARS = set("*?[]{}~!^")
+# The house form for a shell whose PATH lacks bun (the pre-commit hook needs it): one login zsh
+# that changes to an absolute directory and runs the lone commit. Its profile is trusted.
+LOGIN_WRAPPER_RE = re.compile(r"^zsh -lc '(?:cd ((?:~/|/)[A-Za-z0-9._/-]*) && )?([^']*)'$")
 MESSAGE_OPTS = ("-m", "--message", "-F", "--file")
 FLAG_OPTS = ("-q", "--quiet", "-o", "--only")
 
@@ -164,6 +167,19 @@ def plain_shell(command):
 
 
 def parse_commit(command):
+    """(dirs, paths) for a lone commit, bare or as `zsh -lc '[cd <abs dir> && ]<lone commit>'`, else None."""
+    wrapped = LOGIN_WRAPPER_RE.match(command) if isinstance(command, str) else None
+    if not wrapped:
+        return parse_lone_commit(command)
+    cd, inner = wrapped.groups()
+    parsed = parse_lone_commit(inner)
+    if parsed is None or (cd and ".." in cd.split("/")):
+        return None
+    dirs = [os.path.expanduser("~") + cd[1:] if cd.startswith("~/") else cd] if cd else []
+    return dirs + parsed[0], parsed[1]
+
+
+def parse_lone_commit(command):
     """(dirs, paths) for a lone `git [-C dir]... commit [-q] [-m|-F msg] [--only] [--] [paths]`, else None."""
     if not isinstance(command, str) or not plain_shell(command):
         return None
@@ -201,7 +217,7 @@ def parse_commit(command):
     if only and not paths:
         return None
     dirs = [os.path.expanduser("~") + d[1:] if d.startswith("~/") else d for d in dirs]
-    if any(not v or v.startswith(":") or any(c in UNSAFE_PATH_CHARS for c in v) for v in dirs + paths):
+    if any(not v or v.startswith((":", "=")) or any(c in UNSAFE_PATH_CHARS for c in v) for v in dirs + paths):
         return None
     return dirs, paths
 
@@ -663,6 +679,15 @@ def verified_commit_cases(policy):
                           "git commit -m x -- 'a*'", "git commit -m x -- ':(glob)a.txt'"):
             check("not modeled", unmodeled, repo, "ask", repo)
         check("deny rules still apply", "git commit --no-verify -m x -- a.txt", repo, "deny", repo)
+        login = f"zsh -lc 'cd {repo} && git commit -q -m \"feat(x): y\" -- a.txt'"
+        check("login wrapper, clean receipt", login, base, None, repo)
+        check("login wrapper, no cd", "zsh -lc 'git commit -q -m x -- a.txt'", repo, None, repo)
+        for unmodeled in (login[:-1] + " && echo ok'", f"zsh -lc 'cd {os.path.basename(repo)} && git commit -m x -- a.txt'",
+                          f"bash -lc 'cd {repo} && git commit -m x -- a.txt'", f"zsh -c 'cd {repo} && git commit -m x -- a.txt'",
+                          f"zsh -lc 'cd {repo}/.. && git commit -m x -- a.txt'", "git commit -m x -- =a.txt",
+                          f"zsh -lc \"cd {repo} && git commit -m x -- a.txt\""):
+            check("not modeled", unmodeled, repo, "ask", repo)
+        check("deny rules still apply", f"zsh -lc 'cd {repo} && git commit --no-verify -m x -- a.txt'", repo, "deny", repo)
         write(repo, "a.txt", "changed again\n")
         check("tree moved after the receipt", cmd, repo, "ask", repo)
 
