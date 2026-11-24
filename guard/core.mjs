@@ -1,5 +1,7 @@
 // Agent Kit guard core for JavaScript hosts (OpenCode plugin, Pi extension).
 // Mirrors guard.py. Policy: ~/.agents/agent-kit/guard/policy.json (or AGENT_KIT_POLICY).
+// Not mirrored: guard.py's verified-commit exemption (it needs the hook cwd and git), so these
+// hosts keep asking for every git commit.
 // Parity check: node guard/parity.mjs
 import { readFileSync } from "node:fs";
 import { homedir } from "node:os";

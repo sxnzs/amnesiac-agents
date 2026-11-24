@@ -11,12 +11,25 @@ same hookSpecificOutput reply, so one script serves both.
 On an internal error (bad policy, bad input) Claude gets an ask naming the
 error, so a broken guard is visible but never bricks the agent. Codex has no
 hook ask, so there it allows and prints the error to stderr.
-Policy lives next to this file in policy.json. core.mjs mirrors this file.
+Policy lives next to this file in policy.json. core.mjs mirrors this file,
+except the verified-commit exemption below, which needs the hook's cwd and git.
+
+Verified commits: inside the dxpp repository (DXPP_REPO) a lone `git commit`
+skips the git-commit ask when <git-common-dir>/dxpp-verify/<tree>.json is a
+clean receipt (dirty false) for the exact tree that commit will produce. dxpp's
+`bun run verify:candidate -- <paths>` writes that receipt; candidate_tree here
+and candidateTree in dxpp scripts/verify-candidate.ts model the same git rule.
+Anything it cannot model, any git error and any timeout keeps the ask.
 """
 import json
 import os
 import re
+import shlex
+import shutil
+import subprocess
 import sys
+import tempfile
+import time
 
 HERE = os.path.dirname(os.path.realpath(__file__))
 POLICY_PATH = os.environ.get("AGENT_KIT_POLICY", os.path.join(HERE, "policy.json"))
@@ -110,7 +123,172 @@ def patch_paths(tool_input):
     return [clean_path(p) for p in found]
 
 
-def evaluate(policy, tool_name, tool_input):
+DXPP_REPO = os.path.expanduser("~/Code/dxpp/dxpp")
+COMMIT_RULE = "git-commit"
+# Same list as dxpp scripts/lib/clean-git-env.ts: a caller's plumbing variables must not pick the repo or index.
+GIT_SELECTION_VARS = ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_OBJECT_DIRECTORY",
+                      "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_COMMON_DIR", "GIT_CEILING_DIRECTORIES",
+                      "GIT_NAMESPACE", "GIT_PREFIX")
+GIT_CALL_SECONDS = 2.5
+GIT_TOTAL_SECONDS = 6.0  # the Claude hook timeout is 10 s
+HEX_TREE_RE = re.compile(r"^[0-9a-f]{40}(?:[0-9a-f]{24})?$")
+# Characters that make a command more than one plain git commit: separators, redirection,
+# grouping, comments outside quotes; expansion, substitution and escapes outside single quotes.
+UNMODELED_CHARS = set("$`\\\n\r;&|<>(){}#")
+DOUBLE_QUOTE_LIVE = set("$`\\")
+# Characters a pathspec or -C value may not hold: globs, brace or tilde expansion, pathspec magic.
+UNSAFE_PATH_CHARS = set("*?[]{}~!")
+MESSAGE_OPTS = ("-m", "--message", "-F", "--file")
+FLAG_OPTS = ("-q", "--quiet", "-o", "--only")
+
+
+class Unverified(Exception):
+    """The commit cannot be shown to match a clean receipt, so the ask stays."""
+
+
+def plain_shell(command):
+    """True when the shell would run this as one simple command with no expansion: quoted text is literal."""
+    quote = None
+    for c in command:
+        if quote == "'":
+            quote = None if c == "'" else quote
+        elif quote == '"':
+            if c in DOUBLE_QUOTE_LIVE:
+                return False
+            quote = None if c == '"' else quote
+        elif c in "'\"":
+            quote = c
+        elif c in UNMODELED_CHARS:
+            return False
+    return quote is None
+
+
+def parse_commit(command):
+    """(dirs, paths) for a lone `git [-C dir]... commit [-q] [-m|-F msg] [--only] [--] [paths]`, else None."""
+    if not isinstance(command, str) or not plain_shell(command):
+        return None
+    try:
+        words = shlex.split(command)
+    except ValueError:
+        return None
+    if len(words) < 2 or words[0] != "git":
+        return None
+    i, dirs = 1, []
+    while i < len(words) and words[i] == "-C" and i + 1 < len(words):
+        dirs.append(words[i + 1])
+        i += 2
+    if i >= len(words) or words[i] != "commit":
+        return None
+    i += 1
+    paths, only, after_dashes = [], False, False
+    while i < len(words):
+        w = words[i]
+        if after_dashes or not w.startswith("-"):
+            paths.append(w)
+        elif w == "--":
+            after_dashes = True
+        elif w in FLAG_OPTS:
+            only = only or w in ("-o", "--only")
+        elif w in MESSAGE_OPTS:
+            if i + 1 >= len(words):
+                return None
+            i += 1
+        elif any(w.startswith(o + "=") for o in ("--message", "--file")) or (w[:2] in ("-m", "-F") and len(w) > 2):
+            pass
+        else:
+            return None  # -a, --amend, -i, -p, --no-verify, -C <commit>, clusters: not modeled
+        i += 1
+    if only and not paths:
+        return None
+    dirs = [os.path.expanduser("~") + d[1:] if d.startswith("~/") else d for d in dirs]
+    if any(not v or v.startswith(":") or any(c in UNSAFE_PATH_CHARS for c in v) for v in dirs + paths):
+        return None
+    return dirs, paths
+
+
+def _git_env(index=None):
+    env = {k: v for k, v in os.environ.items() if k not in GIT_SELECTION_VARS}
+    env["GIT_OPTIONAL_LOCKS"] = "0"
+    if index:
+        env["GIT_INDEX_FILE"] = index
+    return env
+
+
+def _git(args, cwd, deadline, index=None):
+    left = min(GIT_CALL_SECONDS, deadline - time.monotonic())
+    if left <= 0:
+        raise Unverified("git took too long")
+    try:
+        out = subprocess.run(["git", *args], cwd=cwd, env=_git_env(index), capture_output=True, timeout=left)
+    except (OSError, subprocess.SubprocessError) as exc:
+        raise Unverified(f"git {args[0]} failed: {exc}") from exc
+    if out.returncode != 0:
+        raise Unverified(f"git {args[0]} failed: {out.stderr.decode(errors='replace').strip()[:200]}")
+    return out.stdout.decode()
+
+
+def candidate_tree(workdir, paths, deadline):
+    """The tree `git commit [--only] -- <paths>` (or, with no paths, a plain commit) would write.
+
+    With paths, git takes every index or HEAD entry the pathspec matches and records its working
+    tree state (added, changed or removed) on top of HEAD. With no paths it writes the index. Both
+    run on a temporary index; the real index and the working tree are only read.
+    """
+    tmp = tempfile.mkdtemp(prefix="agent-kit-commit-")
+    index = os.path.join(tmp, "index")
+    try:
+        top = _git(["rev-parse", "--show-toplevel"], workdir, deadline).strip()
+        if paths:
+            listed = _git(["ls-files", "-z", "--full-name", "--with-tree=HEAD", "--", *paths], workdir, deadline)
+            files = sorted({f for f in listed.split("\0") if f})
+            if not files:
+                raise Unverified("the pathspec matches no file known to git")
+            _git(["read-tree", "HEAD"], top, deadline, index)
+            _git(["--literal-pathspecs", "add", "--all", "--force", "--", *files], top, deadline, index)
+        else:
+            real = _git(["rev-parse", "--git-path", "index"], workdir, deadline).strip()
+            shutil.copyfile(os.path.join(workdir, real), index)
+        return _git(["write-tree"], top, deadline, index).strip()
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def verified_commit(command, cwd, repo=DXPP_REPO):
+    """(True, None) when this lone commit's tree has a clean receipt; else (False, why or None outside repo)."""
+    parsed = parse_commit(command)
+    if parsed is None or not cwd:
+        return False, None
+    dirs, paths = parsed
+    deadline = time.monotonic() + GIT_TOTAL_SECONDS
+    workdir = cwd
+    for d in dirs:
+        workdir = os.path.join(workdir, d)
+    try:
+        if not os.path.isdir(workdir):
+            return False, None
+        top = _git(["rev-parse", "--show-toplevel"], workdir, deadline).strip()
+        if os.path.realpath(top) != os.path.realpath(repo):
+            return False, None
+        common = _git(["rev-parse", "--git-common-dir"], workdir, deadline).strip()
+        tree = candidate_tree(workdir, paths, deadline)
+        if not HEX_TREE_RE.match(tree):
+            raise Unverified(f"unexpected tree id {tree!r}")
+        store = os.path.join(workdir, common, "dxpp-verify", f"{tree}.json")
+        try:
+            with open(store, encoding="utf-8") as f:
+                receipt = json.load(f)
+        except (OSError, ValueError):
+            raise Unverified(f"no verify receipt for tree {tree}") from None
+        if not isinstance(receipt, dict) or receipt.get("dirty") is not False or receipt.get("tree") != tree:
+            raise Unverified(f"the receipt for tree {tree} is not a clean receipt for that tree")
+        return True, None
+    except Unverified as exc:
+        return False, f"{exc}; run `bun run verify:candidate -- <paths>` first"
+    except Exception as exc:  # a guard error never allows
+        return False, f"verified-commit check failed: {exc}"
+
+
+def evaluate(policy, tool_name, tool_input, cwd=None, verified_repo=DXPP_REPO):
     """Return (decision, reason). decision is 'deny', 'ask' or None."""
     name = (tool_name or "").lower()
     cmd = None
@@ -120,17 +298,33 @@ def evaluate(policy, tool_name, tool_input):
     paths = patch_paths(tool_input)
     if any(k in name for k in WRITE_HINTS):
         paths += file_paths(tool_input)
-    checks = [
-        ("deny", policy["bash"]["deny"], ([cmd] if cmd else []) + code),
+    shell_texts = ([cmd] if cmd else []) + code
+    deny_checks = [
+        ("deny", policy["bash"]["deny"], shell_texts),
         ("deny", policy["paths"]["deny_write"], paths),
         ("deny", policy.get("tools", {}).get("deny", []), [name] if name else []),
-        ("ask", policy["bash"]["ask"], ([cmd] if cmd else []) + code),
+    ]
+    for decision, rules, texts in deny_checks:
+        reason = first_match(rules, texts)
+        if reason:
+            return decision, reason
+    ask_bash = policy["bash"]["ask"]
+    commit_rules = [r for r in ask_bash if r.get("name") == COMMIT_RULE]
+    note = None
+    if cmd and not code and commit_rules and first_match(commit_rules, [cmd]):
+        ok, note = verified_commit(tool_input.get("command"), cwd, verified_repo)
+        if ok:
+            ask_bash = [r for r in ask_bash if r.get("name") != COMMIT_RULE]
+    ask_checks = [
+        ("ask", ask_bash, shell_texts),
         ("ask", policy["paths"]["ask_write"], paths),
         ("ask", policy.get("tools", {}).get("ask", []), [name] if name else []),
     ]
-    for decision, rules, texts in checks:
+    for decision, rules, texts in ask_checks:
         reason = first_match(rules, texts)
         if reason:
+            if note and reason.endswith(f"(rule: {COMMIT_RULE})"):
+                reason = f"{reason} Verified-commit check: {note}"
             return decision, reason
     return None, None
 
@@ -151,7 +345,8 @@ def run_hook(host):
         tool_input = event.get("tool_input") or {}
         if not isinstance(tool_input, dict):
             tool_input = {"command": tool_input}
-        decision, reason = evaluate(load_policy(), event.get("tool_name"), tool_input)
+        cwd = event.get("cwd") if isinstance(event.get("cwd"), str) else None
+        decision, reason = evaluate(load_policy(), event.get("tool_name"), tool_input, cwd)
     except Exception as exc:
         print(f"agent-kit guard error: {exc}", file=sys.stderr)
         if host == "claude":
@@ -383,18 +578,131 @@ CASES = [
 ]
 
 
+def report(label, got, reason, expected):
+    ok = got == expected
+    # A blocked call must name its rule, so an agent can find it in policy.json.
+    named = got is None or "(rule: " in (reason or "")
+    note = "" if named else "  [no rule name]"
+    print(f"{'ok  ' if ok and named else 'FAIL'} {label[:84]:86} -> {got}{note}")
+    return int(not ok or not named)
+
+
+def verified_commit_cases(policy):
+    """Repo-backed cases for the verified-commit exemption. A synthetic repo stands in for dxpp.
+
+    Each expected tree comes from running the real commit in a copy of the repo, so the guard's
+    tree model is checked against git itself, not against itself.
+    """
+    base = os.path.realpath(tempfile.mkdtemp(prefix="agent-kit-guard-test-"))
+    env = {**_git_env(), "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}
+    ident = ["-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false"]
+    counter = [0]
+
+    def git(cwd, *args):
+        return subprocess.run(["git", *ident, *args], cwd=cwd, env=env, check=True,
+                              capture_output=True, text=True).stdout.strip()
+
+    def write(repo, rel, text):
+        os.makedirs(os.path.dirname(os.path.join(repo, rel)) or repo, exist_ok=True)
+        with open(os.path.join(repo, rel), "w", encoding="utf-8") as f:
+            f.write(text)
+
+    def fresh():
+        counter[0] += 1
+        repo = os.path.join(base, f"repo{counter[0]}")
+        os.makedirs(repo)
+        git(repo, "init", "-q")
+        for rel in ("a.txt", "d/b.txt", "gone.txt"):
+            write(repo, rel, f"{rel}\n")
+        git(repo, "add", "--", "a.txt", "d/b.txt", "gone.txt")
+        git(repo, "commit", "-q", "-m", "one")
+        return repo
+
+    def truth(repo, args):
+        copy = repo + f"-truth{counter[0]}"
+        shutil.copytree(repo, copy, symlinks=True)
+        git(copy, "commit", "-q", "-m", "x", *args)
+        return git(copy, "rev-parse", "HEAD^{tree}")
+
+    def receipt(repo, tree, dirty=False, tree_field=None):
+        store = os.path.join(repo, ".git", "dxpp-verify")
+        os.makedirs(store, exist_ok=True)
+        with open(os.path.join(store, f"{tree}.json"), "w", encoding="utf-8") as f:
+            json.dump({"head": "0" * 40, "tree": tree_field or tree, "dirty": dirty}, f)
+
+    failures = count = 0
+
+    def check(label, cmd, cwd, expected, repo):
+        nonlocal failures, count
+        count += 1
+        got, reason = evaluate(policy, "Bash", {"command": cmd}, cwd, verified_repo=repo)
+        failures += report(f"[verified-commit] {label}: {cmd}", got, reason, expected)
+        return reason
+
+    try:
+        repo = fresh()
+        write(repo, "a.txt", "changed\n")
+        cmd = "git commit -q -m 'feat(x): y' -- a.txt"
+        tree = truth(repo, ["--", "a.txt"])
+        reason = check("no receipt", cmd, repo, "ask", repo)
+        if "verify:candidate" not in (reason or ""):
+            failures += report("[verified-commit] no receipt names verify:candidate", "ask", reason, None)
+        receipt(repo, tree, dirty=True)
+        check("dirty receipt", cmd, repo, "ask", repo)
+        receipt(repo, tree, tree_field="f" * 40)
+        check("receipt for another tree", cmd, repo, "ask", repo)
+        receipt(repo, tree)
+        check("clean receipt", cmd, repo, None, repo)
+        check("clean receipt, --only", "git commit --only -F msg.txt a.txt", repo, None, repo)
+        check("clean receipt, -C", f"git -C {os.path.basename(repo)} commit -m x -- a.txt", base, None, repo)
+        check("outside the repo", cmd, repo, "ask", os.path.join(base, "elsewhere"))
+        check("no cwd", cmd, None, "ask", repo)
+        for unmodeled in ("git commit -a -m x", "git commit --amend -m x -- a.txt", "git commit -i -m x -- a.txt",
+                          "git commit -am x", "git commit -m x -- a.txt && echo ok", "git commit -m \"$(id)\" -- a.txt",
+                          "GIT_INDEX_FILE=/tmp/i git commit -m x -- a.txt", "git -c a.b=c commit -m x -- a.txt",
+                          "git commit -m x -- 'a*'", "git commit -m x -- ':(glob)a.txt'"):
+            check("not modeled", unmodeled, repo, "ask", repo)
+        check("deny rules still apply", "git commit --no-verify -m x -- a.txt", repo, "deny", repo)
+        write(repo, "a.txt", "changed again\n")
+        check("tree moved after the receipt", cmd, repo, "ask", repo)
+
+        repo = fresh()
+        write(repo, "a.txt", "staged\n")
+        git(repo, "add", "--", "a.txt")
+        write(repo, "a.txt", "staged, then edited\n")
+        tree = truth(repo, [])
+        receipt(repo, tree)
+        index = os.path.join(repo, ".git", "index")
+        with open(index, "rb") as f:
+            before = f.read()
+        check("index commit, clean receipt", "git commit -q -m x", repo, None, repo)
+        with open(index, "rb") as f:
+            if f.read() != before:
+                failures += report("[verified-commit] the real index is unchanged", "changed", None, None)
+
+        repo = fresh()
+        write(repo, "d/new.txt", "new\n")
+        git(repo, "add", "--", "d/new.txt")
+        write(repo, "d/untracked.txt", "not part of the commit\n")
+        os.remove(os.path.join(repo, "gone.txt"))
+        tree = truth(repo, ["--", "d", "gone.txt"])
+        receipt(repo, tree)
+        check("directory, new and removed files", "git commit -m x -- d gone.txt", repo, None, repo)
+    finally:
+        shutil.rmtree(base, ignore_errors=True)
+    return count, failures
+
+
 def self_test():
     policy = load_policy()
     failures = 0
     for tool, inp, expected in CASES:
         got, reason = evaluate(policy, tool, inp)
-        ok = got == expected
-        # A blocked call must name its rule, so an agent can find it in policy.json.
-        named = got is None or "(rule: " in (reason or "")
-        failures += not ok or not named
-        note = "" if named else "  [no rule name]"
-        print(f"{'ok  ' if ok and named else 'FAIL'} {tool:12} {json.dumps(inp)[:70]:72} -> {got}{note}")
-    print(f"\n{len(CASES) - failures}/{len(CASES)} passed")
+        failures += report(f"{tool:12} {json.dumps(inp)[:70]}", got, reason, expected)
+    count, dynamic = verified_commit_cases(policy)
+    failures += dynamic
+    total = len(CASES) + count
+    print(f"\n{total - failures}/{total} passed")
     return 1 if failures else 0
 
 
