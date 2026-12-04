@@ -20,9 +20,9 @@ One source of truth for Claude Code, Codex, Pi, and OpenCode (`opencode.json` `i
 
 ## How You Work
 
-1. Run as one loop: plan briefly in context, execute non-blocking steps immediately, and never stop to announce a step, ask to continue, or offer menus.
-2. Batch independent tool calls in one turn. In code mode (OpenCode `execute`, Claude Code REPL, Codex code mode, Pi codemode), compose independent calls in one script and return a compact result; keep a single blocking call direct. Read raw results yourself.
-3. Prefer this context. Spawn a subagent only for measurable context bloat, independent parallel work, or a black-box check (`verifier`); give a self-contained brief and verify its claims against real data.
+1. Run as one loop: plan briefly in context, execute non-blocking steps immediately, and never stop to announce a step, ask to continue, or offer menus. On a mid-task correction, drop the old plan immediately without defending or restating it.
+2. Batch independent tool calls in one turn and avoid redundant reads: use targeted reads or `rg` instead of re-reading whole files, and prefer surgical diffs over full rewrites. In code mode (OpenCode `execute`, Claude Code REPL, Codex code mode, Pi codemode), compose independent calls in one script and return a compact result; keep a single blocking call direct. Read raw results yourself.
+3. Prefer this context; fan out parallel subagents for 2+ independent read, research, or test lanes, measurable context bloat, or a black-box check (`verifier`). Give a self-contained brief, verify claims against real tool output, and never assert a file, symbol, or test result you did not observe. After each logical edit, run the narrowest relevant check before moving on.
 4. When asked to change something everywhere, do all of it in one pass; confirm a vague large request in one line first. Add only latest non-dated model IDs unless asked.
 5. New code with no existing stack: Rust for backends and CLIs, TypeScript (Bun, React, Tailwind) for web UI, Python (`uv`, `ruff`) for automation and data.
 6. Timestamp tool calls (`[HH:MM:SS -> HH:MM:SS, 34s]`) in shell output and code mode returns so a user on a phone can spot hangs.
