@@ -1,0 +1,102 @@
+#!/usr/bin/env bash
+# pi-preflight - fast read-only machine, provider, guard, and DXPP readiness check.
+#
+# Usage:
+#   pi-preflight            # human-readable summary
+#   pi-preflight --json     # machine-readable JSON
+#   pi-preflight --all      # include full provider probe via pi-models-doctor --all
+set -euo pipefail
+
+AS_JSON=0
+PROBE_ALL=0
+for arg in "$@"; do
+  case "$arg" in
+    --json) AS_JSON=1 ;;
+    --all) PROBE_ALL=1 ;;
+    -h|--help)
+      sed -n '2,8p' "$0"
+      exit 0
+      ;;
+    *)
+      echo "unknown option: $arg" >&2
+      exit 2
+      ;;
+  esac
+done
+
+exec python3 - "$AS_JSON" "$PROBE_ALL" <<'PY'
+import json
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+as_json = sys.argv[1] == "1"
+probe_all = sys.argv[2] == "1"
+
+def run_cmd(cmd, timeout=15):
+    try:
+        p = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+        return p.returncode, (p.stdout or "").strip(), (p.stderr or "").strip()
+    except Exception as e:
+        return 1, "", str(e)
+
+checks = []
+
+def add(name, ok, detail):
+    checks.append({"name": name, "ok": bool(ok), "detail": detail})
+
+# 1. Core CLI binaries
+for b in ("pi", "jev", "rg", "git", "bun", "op", "pi-credprobe", "pi-async", "pi-models-doctor"):
+    p = shutil.which(b)
+    add(f"bin:{b}", bool(p), p or "missing from PATH")
+
+# 2. Agent-kit guard & symlinks
+ak_link = Path.home() / ".agents" / "agent-kit"
+add("agent-kit:link", ak_link.exists(), str(ak_link.resolve()) if ak_link.exists() else "missing ~/.agents/agent-kit")
+
+# 3. 1Password CLI session readiness (non-secret account list)
+if shutil.which("op"):
+    rc, out, err = run_cmd(["op", "account", "list"], timeout=10)
+    lines = [l for l in out.splitlines() if l.strip()]
+    add("1password:accounts", rc == 0 and len(lines) > 1, f"{max(0, len(lines)-1)} account(s)" if rc == 0 else (err or "not signed in")[:100])
+
+# 4. Pi sessions hygiene
+sess_dir = Path.home() / ".pi" / "agent" / "sessions"
+sess_count = len(list(sess_dir.glob("*/*.jsonl"))) if sess_dir.exists() else 0
+add("pi:sessions", sess_count <= 50, f"{sess_count} session file(s) in ~/.pi/agent/sessions")
+
+# 5. DXPP repo & CLI readiness
+dxpp_repo = Path.home() / "Code" / "dxpp" / "dxpp"
+add("dxpp:repo", dxpp_repo.is_dir(), str(dxpp_repo) if dxpp_repo.is_dir() else "not found")
+if dxpp_repo.is_dir():
+    rc, out, err = run_cmd(["git", "-C", str(dxpp_repo), "status", "-s"], timeout=10)
+    dirty = len([l for l in out.splitlines() if l.strip()])
+    add("dxpp:git", rc == 0, f"{dirty} uncommitted path(s)")
+
+# 6. Provider & JEV health via pi-models-doctor
+if shutil.which("pi-models-doctor"):
+    cmd = ["pi-models-doctor", "--json"] + (["--all"] if probe_all else [])
+    rc, out, err = run_cmd(cmd, timeout=45)
+    try:
+        data = json.loads(out)
+        passed = data.get("passed", 0)
+        total = passed + data.get("failed", 0)
+        failed_names = [f"{r['provider']}/{r['model']}" for r in data.get("results", []) if not r.get("ok")]
+        detail = f"{passed}/{total} healthy" + (f" (failing: {', '.join(failed_names)})" if failed_names else "")
+        add("providers:health", rc == 0, detail)
+    except Exception:
+        add("providers:health", False, (err or out or "invalid output")[:120])
+
+failed = [c for c in checks if not c["ok"]]
+if as_json:
+    print(json.dumps({"ok": len(failed) == 0, "passed": len(checks) - len(failed), "failed": len(failed), "checks": checks}, indent=2))
+else:
+    for c in checks:
+        tag = "PASS" if c["ok"] else "WARN"
+        print(f"{tag:4s}  {c['name']:22s}  {c['detail']}")
+    print(f"\nPreflight: {len(checks) - len(failed)}/{len(checks)} passed")
+
+sys.exit(0 if not failed else 1)
+PY

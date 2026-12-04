@@ -1,0 +1,116 @@
+#!/usr/bin/env bash
+# pi-models-doctor - preflight check for Pi providers, JEV, and credential health.
+#
+# Usage:
+#   pi-models-doctor                # check default fast providers + jev
+#   pi-models-doctor --all          # check all common configured providers
+#   pi-models-doctor --json         # output JSON summary
+set -euo pipefail
+
+ALL=0
+AS_JSON=0
+for arg in "$@"; do
+  case "$arg" in
+    --all) ALL=1 ;;
+    --json) AS_JSON=1 ;;
+    -h|--help)
+      sed -n '2,8p' "$0"
+      exit 0
+      ;;
+    *)
+      echo "unknown option: $arg" >&2
+      exit 2
+      ;;
+  esac
+done
+
+exec python3 - "$ALL" "$AS_JSON" <<'PY'
+import concurrent.futures
+import json
+import shutil
+import subprocess
+import sys
+import time
+
+check_all = sys.argv[1] == "1"
+as_json = sys.argv[2] == "1"
+
+DEFAULT_TARGETS = [
+    ("azure-foundry", "DeepSeek-V4.1-Flash-1017"),
+    ("azure-foundry", "gpt-6-luna"),
+    ("commandcode", "amazon/ergo-1.0"),
+    ("anthropic", "claude-sonnet-4-6"),
+    ("openai", "gpt-6-luna"),
+    ("opencode-go", "deepseek-v4.1-flash"),
+]
+
+EXTRA_TARGETS = [
+    ("azure-foundry", "Kimi-K3.1-Pro"),
+    ("aws-bedrock", "global.amazon.ergo-1.0"),
+    ("amazon-bedrock", "deepseek.v3.2"),
+    ("deepseek", "deepseek-flash"),
+    ("opencode", "deepseek-v4.1-flash"),
+    ("github-copilot", "gpt-6-luna"),
+    ("openai-codex", "gpt-6-luna"),
+]
+
+targets = DEFAULT_TARGETS + (EXTRA_TARGETS if check_all else [])
+
+def probe_model(provider, model):
+    t0 = time.time()
+    try:
+        proc = subprocess.run(
+            ["pi", "-p", "--no-session", "--no-tools", "--provider", provider, "--model", model, "Reply: OK"],
+            capture_output=True, text=True, timeout=25
+        )
+        ok = proc.returncode == 0 and bool(proc.stdout.strip())
+        err = "" if ok else (proc.stderr or proc.stdout or "empty").strip().replace("\n", " ")[:180]
+    except Exception as e:
+        ok = False
+        err = str(e)[:180]
+    return {"kind": "llm", "provider": provider, "model": model, "ok": ok, "elapsed_s": round(time.time() - t0, 1), "error": err}
+
+def probe_jev():
+    if not shutil.which("jev"):
+        return {"kind": "classifier", "provider": "typesafe", "model": "jev", "ok": False, "elapsed_s": 0.0, "error": "jev not on PATH"}
+    t0 = time.time()
+    req = json.dumps({
+        "state": {"ping": "ok"},
+        "questions": {"ok": {"type": "choice", "instructions": "Pick yes", "criteria": {"yes": "yes", "no": "no"}}}
+    })
+    try:
+        proc = subprocess.run(["jev"], input=req, capture_output=True, text=True, timeout=20)
+        ok = proc.returncode == 0 and '"answers"' in proc.stdout
+        model = "jev"
+        if ok:
+            model = json.loads(proc.stdout).get("model", "jev")
+        err = "" if ok else (proc.stderr or proc.stdout or "empty").strip().replace("\n", " ")[:180]
+    except Exception as e:
+        ok = False
+        model = "jev"
+        err = str(e)[:180]
+    return {"kind": "classifier", "provider": "typesafe", "model": model, "ok": ok, "elapsed_s": round(time.time() - t0, 1), "error": err}
+
+results = []
+with concurrent.futures.ThreadPoolExecutor(max_workers=8) as ex:
+    futs = [ex.submit(probe_model, p, m) for p, m in targets]
+    futs.append(ex.submit(probe_jev))
+    for f in concurrent.futures.as_completed(futs):
+        results.append(f.result())
+
+results.sort(key=lambda r: (r["kind"], r["provider"], r["model"]))
+failed = [r for r in results if not r["ok"]]
+
+if as_json:
+    print(json.dumps({"ok": len(failed) == 0, "passed": len(results) - len(failed), "failed": len(failed), "results": results}, indent=2))
+else:
+    for r in results:
+        tag = "PASS" if r["ok"] else "FAIL"
+        line = f"{tag:4s}  {r['provider']:16s}  {r['model']:26s}  {r['elapsed_s']:4.1f}s"
+        if r["error"]:
+            line += f"  {r['error']}"
+        print(line)
+    print(f"\nSummary: {len(results) - len(failed)}/{len(results)} healthy")
+
+sys.exit(0 if not failed else 1)
+PY

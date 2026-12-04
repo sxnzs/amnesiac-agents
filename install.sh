@@ -98,8 +98,11 @@ say "Shared (~/.agents)"
 place "$KIT"           "$HOME/.agents/agent-kit"
 place "$KIT/AGENTS.md" "$HOME/.agents/AGENTS.md"
 link_skills "$HOME/.agents/skills"          # read by Codex, OpenCode and Pi
-place "$KIT/bin/cm"    "$HOME/.local/bin/cm"  # per session code mode, see CODEMODE.md
-[ "$UNINSTALL" = 1 ] || run chmod +x "$KIT/guard/guard.py" "$KIT/scripts/jsonmerge.py" "$KIT/scripts/check_skills.py" "$KIT/scripts/verify" "$KIT/bin/cm"
+place "$KIT/bin/cm"       "$HOME/.local/bin/cm"       # per session code mode, see CODEMODE.md
+place "$KIT/bin/pi-async"         "$HOME/.local/bin/pi-async"         # async log-tailed runner for >120s jobs
+place "$KIT/bin/pi-models-doctor" "$HOME/.local/bin/pi-models-doctor" # provider and JEV health preflight
+place "$KIT/bin/pi-preflight"     "$HOME/.local/bin/pi-preflight"     # machine, provider, and DXPP readiness check
+[ "$UNINSTALL" = 1 ] || run chmod +x "$KIT/guard/guard.py" "$KIT/scripts/jsonmerge.py" "$KIT/scripts/check_skills.py" "$KIT/scripts/verify" "$KIT/bin/cm" "$KIT/bin/pi-async" "$KIT/bin/pi-models-doctor" "$KIT/bin/pi-preflight"
 
 # ---------------------------------------------------------------- Claude Code
 if want claude claude "$HOME/.claude"; then
@@ -172,7 +175,9 @@ if want pi pi "$HOME/.pi"; then
   P="$HOME/.pi/agent"
   place "$KIT/AGENTS.md"                                "$P/AGENTS.md"
   place "$KIT/adapters/pi/extensions/agent-kit-guard.ts" "$P/extensions/agent-kit-guard.ts"
+  place "$KIT/adapters/pi/extensions/preflight-hints.ts" "$P/extensions/preflight-hints.ts"
   place "$KIT/adapters/pi/prompts/verify.md"            "$P/prompts/verify.md"
+  place "$KIT/adapters/pi/prompts/phase.md"             "$P/prompts/phase.md"
 fi
 
 # ---------------------------------------------------------------- Gemini / Antigravity
