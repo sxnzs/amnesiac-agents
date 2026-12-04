@@ -13,3 +13,7 @@ After each working, tested change, make a small commit and push it to the branch
 - Ask first before publishing a package or making a repository public.
 - A repo with no remote stays local. Create one only when the user asks for that repo.
 - A commit holds only your own change: stage exact paths, never other people's uncommitted work, never secrets.
+
+## Missions
+
+Missions follow Approvals 7 in the shared rules. In Claude Code the advisor is the `advisor` tool; subagents have none, so they take the reversible default and note it. Deny rules count as the guard.
