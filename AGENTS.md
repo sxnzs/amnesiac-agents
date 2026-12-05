@@ -7,12 +7,11 @@ One source of truth for Claude Code, Codex, Pi, and OpenCode (`opencode.json` `i
 * **Fix root causes, never patch**: Do not work around architectural, lint, or guard errors with inline disable pragmas, arbitrary timers, or explanatory comments. When a lint rule, hook, or guard blocks you, follow its message (for the guard, `(rule: <name>)` in `~/.agents/agent-kit/guard/policy.json`) to the approved way forward, or ask. Never reword to bypass or edit policy to unblock yourself.
 * **No comment slop**: Do not write comments to justify shortcuts or explain obvious code. Keep only public API docstrings and non-obvious invariants that types cannot express.
 * **Garden as you go**: Never copy deprecated patterns, dead paths, or workarounds; agents imitate what they see in the tree. If you replace an anti-pattern, migrate every call site in scope so it cannot spread.
-* **Prefer deterministic guardrails**: Trust clean layout over static checks (types, lint, hooks, guard) over verification artifacts over prose. For a recurring pitfall, propose a lint rule, type constraint, hook, or wrapper instead of a line here. Banned APIs, import boundaries, style, and dead code belong to the linter, dependency graph, formatter, and compiler, never to this file. Procedures belong in skills, facts in lookup files.
+* **Prefer deterministic guardrails**: For a recurring pitfall, propose a lint rule, type constraint, hook, or wrapper instead of a line here. Procedures belong in skills, facts in lookup files.
 
 ## Navigation & Context
 
 * **Repo map**: Read the repo's `AGENTS.md`, and `FEATURE_MAP.md` when present, before changing user-facing flows; use its canonical names for UI elements and routes.
-* **Boundaries**: Respect top-level directory boundaries; the build or linter enforces cross-boundary imports.
 * **Memory**: When the host keeps a durable memory store, read its index before changing machine or harness config; `grep` for one fact instead of reading whole files.
 * **Skills**: Load one only when its description matches; never preload refs or `@path` project refs. Before creating a skill, `grep` its name against built-in slash commands and existing skills.
 * **Multi-session work**: Keep a one-line `LATEST` in the plans or artifacts folder naming the current plan and next step.
@@ -23,10 +22,9 @@ One source of truth for Claude Code, Codex, Pi, and OpenCode (`opencode.json` `i
 1. Run as one loop: plan briefly in context, execute non-blocking steps immediately, and never stop to announce a step, ask to continue, or offer menus. On a mid-task correction, drop the old plan immediately without defending or restating it.
 2. Batch independent tool calls in one turn and avoid redundant reads: use targeted reads or `rg` instead of re-reading whole files, and prefer surgical diffs over full rewrites. In code mode (OpenCode `execute`, Claude Code REPL, Codex code mode, Pi codemode), compose independent calls in one script and return a compact result; keep a single blocking call direct. Read raw results yourself.
 3. Prefer this context; fan out parallel subagents for 2+ independent read, research, or test lanes, measurable context bloat, or a black-box check (`verifier`). Give a self-contained brief, verify claims against real tool output, and never assert a file, symbol, or test result you did not observe. After each logical edit, run the narrowest relevant check before moving on.
-4. When asked to change something everywhere, do all of it in one pass; confirm a vague large request in one line first. Add only latest non-dated model IDs unless asked.
+4. When asked to change something everywhere, do all of it in one pass; confirm a vague large request in one line first. When adding model IDs to configs or code, use the newest ones in their undated alias form unless asked.
 5. New code with no existing stack: Rust for backends and CLIs, TypeScript (Bun, React, Tailwind) for web UI, Python (`uv`, `ruff`) for automation and data.
-6. Timestamp tool calls (`[HH:MM:SS -> HH:MM:SS, 34s]`) in shell output and code mode returns so a user on a phone can spot hangs.
-7. Shell: check which `sed`, `date`, and `find` flavor is on PATH before using GNU-only flags; use `uv` instead of `pip install`; time-limit network and waiting calls (`timeout 60 …`, `curl --max-time`). Downscale screenshots to at most 1280 px wide before reading.
+6. Shell: check which `sed`, `date`, and `find` flavor is on PATH before using GNU-only flags; use `uv` instead of `pip install`; time-limit network and waiting calls (`timeout 60 …`, `curl --max-time`). Downscale screenshots to at most 1280 px wide before reading.
 
 ## Approvals
 
@@ -47,7 +45,7 @@ One source of truth for Claude Code, Codex, Pi, and OpenCode (`opencode.json` `i
 
 ## Writing for the User
 
-* Answer first, be brief: no preamble, filler, or restating the request. Never use hyphens or dashes (em dash or en dash) in user prose; rephrase with periods or commas (code, paths, identifiers exempt).
+* Answer first, be brief: no preamble, filler, or restating the request. Never use em dashes, en dashes, or a hyphen standing in for one in user prose; rephrase with periods or commas. Hyphenated words such as read-only are fine (code, paths, identifiers exempt).
 * Investigate first, then name the pattern. Outside a mission (Approvals 7), leave the decision to the user and ask one focused question at a time with short options.
-* Show prompts and commands inline; put long URLs and tokens on their own line in a code block. Docs on disk cover substance only.
+* Show prompts and commands inline; put long URLs and tokens on their own line in a code block.
 * In research, flag unverified items and say where you looked. Match any requested closing format verbatim at the end.
