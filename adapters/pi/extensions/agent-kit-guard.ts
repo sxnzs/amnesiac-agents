@@ -10,21 +10,27 @@ const corePath = join(homedir(), ".agents", "agent-kit", "guard", "core.mjs");
 
 export default async function (pi: ExtensionAPI) {
   let evaluate: ((tool: string, input: Record<string, unknown>) => { decision: string | null; reason?: string }) | undefined;
+  let loadError: unknown;
   try {
     ({ evaluate } = await import(pathToFileURL(corePath).href));
   } catch (err) {
-    console.error(`agent-kit guard: could not load ${corePath} (allowing): ${err}`);
-    return;
+    loadError = err;
+    console.error(`agent-kit guard: could not load ${corePath} (failing closed to ask): ${err}`);
   }
 
   pi.on("tool_call", async (event, ctx) => {
     let decision: string | null, reason: string | undefined;
-    try {
-      ({ decision, reason } = evaluate!(event.toolName, (event.input ?? {}) as Record<string, unknown>));
-    } catch (err) {
-      // A broken policy must be visible, so treat it as an ask.
+    if (!evaluate) {
       decision = "ask";
-      reason = `Guard error, so this call was not checked: ${err}`;
+      reason = `Guard core failed to load (${loadError}); confirm before running.`;
+    } else {
+      try {
+        ({ decision, reason } = evaluate(event.toolName, (event.input ?? {}) as Record<string, unknown>));
+      } catch (err) {
+        // A broken policy must be visible, so treat it as an ask.
+        decision = "ask";
+        reason = `Guard error, so this call was not checked: ${err}`;
+      }
     }
     if (decision === "deny") {
       return { block: true, reason: `[agent-kit guard] ${reason} Do not work around it.` };
