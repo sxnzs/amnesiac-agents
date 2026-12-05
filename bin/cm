@@ -42,13 +42,16 @@ case "$tool" in
       echo "cm: $xdg_dir/azure.json would replace the code mode overlay" >&2
       exit 1
     fi
-    # Partial server entries are dropped by opencode, so the overlay carries
-    # every live server with codemode on. Regenerated on each launch.
+    # Partial server entries are dropped by opencode, and `experimental` uses
+    # whole-object findLast precedence in v2.4.4, so carry base experimental keys
+    # and mcp.timeout alongside full Code Mode flags. Regenerated on each launch.
     overlay="${XDG_CACHE_HOME:-$HOME/.cache}/agent-kit/opencode-codemode.json"
     mkdir -p "$(dirname "$overlay")"
     umask 077
-    jq '{mcp: {servers: ((.mcp.servers // {}) | map_values(.codemode = true))}}' \
-      "$oc_root/opencode.json" > "$overlay"
+    jq '{
+      mcp: ((.mcp // {}) | .servers = ((.servers // {}) | map_values(.codemode = true))),
+      experimental: ((.experimental // {}) + {full_codemode: true, codemode_agents: true})
+    }' "$oc_root/opencode.json" > "$overlay"
     # The background service ignores a per launch OPENCODE_CONFIG.
     OPENCODE_CONFIG="$overlay" exec opencode "$@" --standalone
     ;;

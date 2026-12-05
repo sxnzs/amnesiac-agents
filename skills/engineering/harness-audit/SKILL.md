@@ -25,7 +25,7 @@ Done when every contradiction and stale entry is listed with file path and line 
 
 ## 2. Benchmark hooks and measure baseline context
 
-Run a warm median of at least 10 wall clock timings (discarding the first cold run) on every configured hook using realistic harmless JSON payloads. Flag any hook spawning redundant subprocesses or any `PreToolUse` chain exceeding the target budget (for example over 30ms median for a single Python guard hook, or over 50ms for a multi hook chain).
+Run `python3 scripts/audit_probe.py hooks` and `python3 scripts/audit_probe.py context` from this skill's folder (pass `--settings PATH` for Codex `~/.codex/hooks.json`, or run `python3 scripts/audit_probe.py all` to gather hooks, context, and telemetry in one pass). For hosts whose gates are not JSON command hooks, run a warm median of at least 10 wall clock timings (discarding the first cold run) on each configured gate using realistic harmless payloads. Flag any hook spawning redundant subprocesses or any `PreToolUse` chain exceeding the target budget (for example over 30ms median for a single Python guard hook, or over 50ms for a multi hook chain).
 
 Measure the byte and approximate token (`bytes / 4`) footprint of always loaded instructions, memory files (`MEMORY.md` on Claude: flag over 4KB or 40 lines), active skills, and global MCP servers.
 
@@ -33,7 +33,7 @@ Done when warm hook latencies and baseline context counts are recorded.
 
 ## 3. Mine raw session telemetry
 
-Scan the last 30 days of main session transcripts for the target host (skip subagent files; see [host paths and probes](references/hosts.md)). Run a short local Python script to aggregate counts instead of loading raw JSONL into context:
+Run `python3 scripts/audit_probe.py telemetry --days 30` from this skill's folder (pass `--projects PATH` for other JSONL transcript roots; see [host paths and probes](references/hosts.md)) instead of loading raw JSONL into context:
 - Count sessions started outside a git repo (for example `~` or a parent workspace directory).
 - Rank tools by call volume and error rate; flag high error MCP servers or repeated hook blocks.
 - Extract user correction and frustration turns and cluster them by root cause (incomplete steps, config drift, hook misfires, tool errors).

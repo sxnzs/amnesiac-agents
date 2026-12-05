@@ -1,32 +1,28 @@
 {
   "$schema": "https://opencode.ai/config.json",
   "plugins": ["./plugins/agent-kit-guard"],
-  "permission": {
-    "edit": {
-      "*": "allow",
-      "*.env": "ask",
-      "*.env.*": "ask"
-    },
-    "bash": {
-      "*": "allow",
-      "git commit*": "ask",
-      "git push*": "ask",
-      "git reset*": "ask",
-      "git clean*": "ask",
-      "gh pr create*": "ask",
-      "gh pr merge*": "ask",
-      "gh release create*": "ask",
-      "npm publish*": "ask",
-      "pnpm publish*": "ask",
-      "yarn publish*": "ask",
-      "bun publish*": "ask",
-      "docker push*": "ask",
-      "terraform apply*": "ask",
-      "terraform destroy*": "ask",
-      "kubectl apply*": "ask",
-      "kubectl delete*": "ask",
-      "sudo *": "ask"
-    },
-    "webfetch": "allow"
-  }
+  "permissions": [
+    { "action": "edit", "resource": "*", "effect": "allow" },
+    { "action": "edit", "resource": "*.env", "effect": "ask" },
+    { "action": "edit", "resource": "*.env.*", "effect": "ask" },
+    { "action": "shell", "resource": "*", "effect": "allow" },
+    { "action": "shell", "resource": "git commit*", "effect": "ask" },
+    { "action": "shell", "resource": "git push*", "effect": "ask" },
+    { "action": "shell", "resource": "git reset*", "effect": "ask" },
+    { "action": "shell", "resource": "git clean*", "effect": "ask" },
+    { "action": "shell", "resource": "gh pr create*", "effect": "ask" },
+    { "action": "shell", "resource": "gh pr merge*", "effect": "ask" },
+    { "action": "shell", "resource": "gh release create*", "effect": "ask" },
+    { "action": "shell", "resource": "npm publish*", "effect": "ask" },
+    { "action": "shell", "resource": "pnpm publish*", "effect": "ask" },
+    { "action": "shell", "resource": "yarn publish*", "effect": "ask" },
+    { "action": "shell", "resource": "bun publish*", "effect": "ask" },
+    { "action": "shell", "resource": "docker push*", "effect": "ask" },
+    { "action": "shell", "resource": "terraform apply*", "effect": "ask" },
+    { "action": "shell", "resource": "terraform destroy*", "effect": "ask" },
+    { "action": "shell", "resource": "kubectl apply*", "effect": "ask" },
+    { "action": "shell", "resource": "kubectl delete*", "effect": "ask" },
+    { "action": "shell", "resource": "sudo *", "effect": "ask" },
+    { "action": "webfetch", "resource": "*", "effect": "allow" }
+  ]
 }

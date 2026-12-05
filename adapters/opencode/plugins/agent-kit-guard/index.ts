@@ -38,7 +38,14 @@ async function setup(ctx: any) {
   try {
     ;({ evaluate } = await import(pathToFileURL(corePath).href))
   } catch (err) {
-    console.error(`agent-kit guard: could not load ${corePath} (allowing): ${err}`)
+    console.error(`agent-kit guard: could not load ${corePath} (failing closed to ask): ${err}`)
+    await ctx.permission.hook("evaluate", async (event: any) => {
+      const action = String(event.action ?? "")
+      if (action in asInput && event.effect !== "deny") {
+        event.effect = "ask"
+        event.message = `[agent-kit guard] Guard core failed to load (${err}); confirm before running.`
+      }
+    })
     return
   }
 

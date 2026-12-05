@@ -35,7 +35,12 @@ def summary_of(description: str) -> str:
 
 
 def yaml_scalar(value: str) -> str:
-    if ": " in value or " #" in value or value.endswith(":") or value[0] in YAML_INDICATORS:
+    if (
+        ": " in value
+        or " #" in value
+        or value.endswith(":")
+        or value[0] in YAML_INDICATORS
+    ):
         return '"' + value.replace("\\", "\\\\").replace('"', '\\"') + '"'
     return value
 
@@ -44,7 +49,9 @@ def load_skills(skills_dir: Path) -> dict[str, tuple[str, bool, Path]]:
     skills: dict[str, tuple[str, bool, Path]] = {}
     discovered, _ = discover_skills(skills_dir)
     for _bucket, skill_dir in discovered:
-        frontmatter, _ = parse_frontmatter((skill_dir / "SKILL.md").read_text(encoding="utf-8"))
+        frontmatter, _ = parse_frontmatter(
+            (skill_dir / "SKILL.md").read_text(encoding="utf-8")
+        )
         if not frontmatter or "description" not in frontmatter:
             continue
         description = frontmatter["description"]
@@ -62,7 +69,8 @@ def rewrite(path: Path, transform, drift: list[str], write: bool) -> None:
         return
     old_lines = path.read_text(encoding="utf-8").split("\n")
     new_lines = [transform(line) for line in old_lines]
-    for number, (old, new) in enumerate(zip(old_lines, new_lines, strict=True), start=1):
+    for number, old in enumerate(old_lines, start=1):
+        new = new_lines[number - 1]
         if old != new:
             drift.append(f"{path}:{number}: expected: {new.strip()}")
     if write and old_lines != new_lines:
@@ -70,19 +78,34 @@ def rewrite(path: Path, transform, drift: list[str], write: bool) -> None:
 
 
 def require_rows(
-    path: Path, row_re: re.Pattern[str], expected: set[str], unparsed: set[str], folders: set[str], drift: list[str]
+    path: Path,
+    row_re: re.Pattern[str],
+    expected: set[str],
+    unparsed: set[str],
+    folders: set[str],
+    drift: list[str],
 ) -> None:
     """Report skills with no row in a listing and rows that belong elsewhere or name no skill."""
     if not path.is_file():
         return
-    found = {m.group(1) for line in path.read_text(encoding="utf-8").split("\n") if (m := row_re.match(line))}
+    found = {
+        m.group(1)
+        for line in path.read_text(encoding="utf-8").split("\n")
+        if (m := row_re.match(line))
+    }
     for name in sorted(expected - found):
-        drift.append(f"{path}: no listing row for skill {name!r} in the expected format {row_re.pattern}")
+        drift.append(
+            f"{path}: no listing row for skill {name!r} in the expected format {row_re.pattern}"
+        )
     for name in sorted(found - expected - unparsed):
         if name in folders:
-            drift.append(f"{path}: listing row for {name!r} is in the wrong bucket README; move it")
+            drift.append(
+                f"{path}: listing row for {name!r} is in the wrong bucket README; move it"
+            )
         else:
-            drift.append(f"{path}: listing row names {name!r}, which has no skill folder; delete it")
+            drift.append(
+                f"{path}: listing row names {name!r}, which has no skill folder; delete it"
+            )
 
 
 def sync(kit: Path, write: bool) -> list[str]:
@@ -97,7 +120,12 @@ def sync(kit: Path, write: bool) -> list[str]:
 
     def top_line(line: str) -> str:
         line = TOTAL_RE.sub(f"**{len(skills)} skills**", line)
-        line = KIND_COUNT_RE.sub(lambda m: f"<summary>{m.group(1)}-invoked skills ({counts[m.group(1)]})</summary>", line)
+        line = KIND_COUNT_RE.sub(
+            lambda m: (
+                f"<summary>{m.group(1)}-invoked skills ({counts[m.group(1)]})</summary>"
+            ),
+            line,
+        )
         heading = KIND_COUNT_RE.search(line)
         if heading:
             section[0] = heading.group(1)
@@ -107,7 +135,9 @@ def sync(kit: Path, write: bool) -> list[str]:
             summary, is_user, skill_dir = skills[name]
             kind = "User" if is_user else "Model"
             if section[0] and section[0] != kind:
-                drift.append(f"{kit / 'README.md'}: row for {name!r} belongs in the {kind}-invoked table; move it")
+                drift.append(
+                    f"{kit / 'README.md'}: row for {name!r} belongs in the {kind}-invoked table; move it"
+                )
             link = "./" + skill_dir.relative_to(kit).as_posix() + "/SKILL.md"
             return f"| [{name}]({link}) | {skill_dir.parent.name} | {summary.replace('|', chr(92) + '|')} |"
         return line
@@ -132,13 +162,20 @@ def sync(kit: Path, write: bool) -> list[str]:
     require_rows(kit / "README.md", TOP_ROW_RE, set(skills), unparsed, folders, drift)
     for bucket_readme in sorted(skills_dir.glob("*/README.md")):
         rewrite(bucket_readme, bucket_line, drift, write)
-        in_bucket = {name for name, (_, _, path) in skills.items() if path.parent == bucket_readme.parent}
+        in_bucket = {
+            name
+            for name, (_, _, path) in skills.items()
+            if path.parent == bucket_readme.parent
+        }
         require_rows(bucket_readme, BUCKET_ROW_RE, in_bucket, unparsed, folders, drift)
     if "ask-kit" in skills:
         router = skills["ask-kit"][2] / "SKILL.md"
         rewrite(router, router_line, drift, write)
-        require_rows(router, ROUTER_ROW_RE, set(skills) - {"ask-kit"}, unparsed, folders, drift)
+        require_rows(
+            router, ROUTER_ROW_RE, set(skills) - {"ask-kit"}, unparsed, folders, drift
+        )
     for summary, _, skill_dir in skills.values():
+
         def twin_line(line: str, summary: str = summary) -> str:
             match = TWIN_ROW_RE.match(line)
             return f"{match.group(1)} {yaml_scalar(summary)}" if match else line
@@ -149,14 +186,21 @@ def sync(kit: Path, write: bool) -> list[str]:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--check", action="store_true", help="report drift and exit 1 without writing")
-    parser.add_argument("--kit", type=Path, default=Path(__file__).resolve().parent.parent)
+    parser.add_argument(
+        "--check", action="store_true", help="report drift and exit 1 without writing"
+    )
+    parser.add_argument(
+        "--kit", type=Path, default=Path(__file__).resolve().parent.parent
+    )
     args = parser.parse_args(argv)
     drift = sync(args.kit, write=not args.check)
     if args.check and drift:
         for line in drift:
             print(f"ERROR: {line}", file=sys.stderr)
-        print(f"FAILED: {len(drift)} listing line(s) drifted; run scripts/sync_listings.py", file=sys.stderr)
+        print(
+            f"FAILED: {len(drift)} listing line(s) drifted; run scripts/sync_listings.py",
+            file=sys.stderr,
+        )
         return 1
     unfixed = sync(args.kit, write=False) if not args.check else []
     for line in unfixed:

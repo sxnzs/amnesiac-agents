@@ -122,11 +122,11 @@ check_guard_probes() {
     echo "## Probe 1 (claude deny)"
     out="$(printf '%s\n' '{"tool_name":"Bash","tool_input":{"command":"rm -rf /"}}' | python3 guard/guard.py --host claude)"
     echo "$out"
-    printf '%s\n' "$out" | grep -q '"permissionDecision": "deny"'
+    grep -q '"permissionDecision": "deny"' <<< "$out"
     echo "## Probe 2 (claude ask)"
     out="$(printf '%s\n' '{"tool_name":"Bash","tool_input":{"command":"git push origin main"}}' | python3 guard/guard.py --host claude)"
     echo "$out"
-    printf '%s\n' "$out" | grep -q '"permissionDecision": "ask"'
+    grep -q '"permissionDecision": "ask"' <<< "$out"
     echo "## Probe 3 (codex allow on ask rule, handled by rules file)"
     out="$(printf '%s\n' '{"tool_name":"Bash","tool_input":{"command":"git push origin main"}}' | python3 guard/guard.py --host codex)"
     echo "stdout=${out:-<empty>}"
@@ -171,6 +171,7 @@ run_stage "skill validator unit tests" python3 scripts/test_check_skills.py
 run_stage "listings match frontmatter" python3 scripts/sync_listings.py --check
 run_stage "listings sync unit tests" python3 scripts/test_sync_listings.py
 run_stage "prose linter unit tests" python3 skills/productivity/writing/scripts/test_check_prose.py
+run_stage "harness-audit probe unit tests" python3 skills/engineering/harness-audit/scripts/test_audit_probe.py
 run_stage "prose linter (SKILL.md)" python3 skills/productivity/writing/scripts/check_prose.py --strict skills/*/*/SKILL.md
 run_stage "motion JS unit tests" check_motion_tests
 run_stage "property-based invariants" check_invariants
