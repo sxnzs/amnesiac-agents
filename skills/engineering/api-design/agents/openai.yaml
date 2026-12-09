@@ -1,0 +1,3 @@
+interface:
+  display_name: API Design
+  short_description: Design or audit an API, module boundary, or codebase structure using six lenses and real call-site ergonomics.

@@ -15,9 +15,12 @@ Daily software engineering workflows.
 ## Model-invoked
 
 * [agent-architecture](agent-architecture/SKILL.md): Design, review, or simplify an AI agent or harness.
+* [api-design](api-design/SKILL.md): Design or audit an API, module boundary, or codebase structure using six lenses and real call-site ergonomics.
 * [debug](debug/SKILL.md): Diagnose hard bugs or performance regressions and resolve git merge or rebase conflicts.
 * [design](design/SKILL.md): Architect deep modules, maintain domain models (CONTEXT.md and docs/adr/), and build throwaway prototypes.
 * [diff-review](diff-review/SKILL.md): Verification-artifact-first code review and concise PR summaries.
+* [first-principles](first-principles/SKILL.md): Break through an apparent tool, API, or library limit by reasoning from first principles instead of settling for a workaround.
+* [simplify](simplify/SKILL.md): Simplify code by deleting unnecessary concepts, state, indirection, and work while keeping real features and public contracts.
 * [skill-hygiene](skill-hygiene/SKILL.md): Create, audit, deduplicate, or prune skills, tool descriptions, and system prompts.
 * [ui-design](ui-design/SKILL.md): Design flows, states, and interactions with prototypes, set concrete visual tokens (type, color, theme), and tune animation and gesture physics by observed behavior.
 * [verify-artifacts](verify-artifacts/SKILL.md): Produce Layer 3 runtime, browser, CLI, and visual verification artifacts, or done-check claimed work.

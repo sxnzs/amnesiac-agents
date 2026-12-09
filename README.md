@@ -10,7 +10,7 @@ You edit one place (`~/agent-kit`). Every host reads it through symlinks.
 What you get:
 
 - **One instruction file** ([`AGENTS.md`](./AGENTS.md)) shared by every host.
-- **24 skills** that load on demand, split into user-invoked workflows and model-invoked helpers.
+- **27 skills** that load on demand, split into user-invoked workflows and model-invoked helpers.
 - **A guard** ([`guard/policy.json`](./guard/policy.json)) that blocks destructive commands and asks before commits, pushes, publishes, deploys, and sends, with the same rules on every host.
 - **A fresh-context verifier** subagent per host, for black box checks of finished work.
 
@@ -111,17 +111,20 @@ Skills are split into **user-invoked** (trigger explicitly: `/name` in Claude Co
 </details>
 
 <details>
-<summary>Model-invoked skills (11)</summary>
+<summary>Model-invoked skills (14)</summary>
 
 | Skill | Bucket | Purpose |
 |---|---|---|
 | [agent-architecture](./skills/engineering/agent-architecture/SKILL.md) | engineering | Design, review, or simplify an AI agent or harness. |
+| [api-design](./skills/engineering/api-design/SKILL.md) | engineering | Design or audit an API, module boundary, or codebase structure using six lenses and real call-site ergonomics. |
 | [debug](./skills/engineering/debug/SKILL.md) | engineering | Diagnose hard bugs or performance regressions and resolve git merge or rebase conflicts. |
 | [design](./skills/engineering/design/SKILL.md) | engineering | Architect deep modules, maintain domain models (CONTEXT.md and docs/adr/), and build throwaway prototypes. |
 | [diff-review](./skills/engineering/diff-review/SKILL.md) | engineering | Verification-artifact-first code review and concise PR summaries. |
 | [explain-code](./skills/productivity/explain-code/SKILL.md) | productivity | Give the reader a working mental model of code and the evidence behind why it was built that way. |
+| [first-principles](./skills/engineering/first-principles/SKILL.md) | engineering | Break through an apparent tool, API, or library limit by reasoning from first principles instead of settling for a workaround. |
 | [grill](./skills/productivity/grill/SKILL.md) | productivity | Interview the user relentlessly until every branch of the design tree is settled. |
 | [jev-search](./skills/productivity/jev-search/SKILL.md) | productivity | Search the web where result relevance matters, ranked by TypeSafe Jev. |
+| [simplify](./skills/engineering/simplify/SKILL.md) | engineering | Simplify code by deleting unnecessary concepts, state, indirection, and work while keeping real features and public contracts. |
 | [skill-hygiene](./skills/engineering/skill-hygiene/SKILL.md) | engineering | Create, audit, deduplicate, or prune skills, tool descriptions, and system prompts. |
 | [ui-design](./skills/engineering/ui-design/SKILL.md) | engineering | Design flows, states, and interactions with prototypes, set concrete visual tokens (type, color, theme), and tune animation and gesture physics by observed behavior. |
 | [verify-artifacts](./skills/engineering/verify-artifacts/SKILL.md) | engineering | Produce Layer 3 runtime, browser, CLI, and visual verification artifacts, or done-check claimed work. |

@@ -18,7 +18,9 @@ Skills marked **(user-invoked)** must be triggered explicitly (`/name` in Claude
 - `next` (user-invoked): Read the current state of the work and recommend one concrete next step.
 - `ambition-amplifier` (user-invoked): Push a task higher on Altitude, Depth, and Range using real tools, raw data, and an outside judge.
 - `grill` (auto): Interview the user relentlessly until every branch of the design tree is settled.
+- `api-design` (auto): Design or audit an API, module boundary, or codebase structure using six lenses and real call-site ergonomics.
 - `design` (auto): Architect deep modules, maintain domain models (CONTEXT.md and docs/adr/), and build throwaway prototypes.
+- `first-principles` (auto): Break through an apparent tool, API, or library limit by reasoning from first principles instead of settling for a workaround.
 - `ui-design` (auto): Design flows, states, and interactions with prototypes, set concrete visual tokens (type, color, theme), and tune animation and gesture physics by observed behavior.
 - `jev-search` (auto): Search the web where result relevance matters, ranked by TypeSafe Jev.
 
@@ -34,6 +36,7 @@ Skills marked **(user-invoked)** must be triggered explicitly (`/name` in Claude
 - `retro` (user-invoked): Run a session retrospective and promote repeated corrections downward into deterministic checks.
 - `handoff` (user-invoked): Delegate primary-source research, write cross-session handoffs, and script human-only setup wizards.
 - `diff-review` (auto): Verification-artifact-first code review and concise PR summaries.
+- `simplify` (auto): Simplify code by deleting unnecessary concepts, state, indirection, and work while keeping real features and public contracts.
 
 ## Write
 
